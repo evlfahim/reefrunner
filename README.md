@@ -14,7 +14,7 @@ npm run build   # type-check + build core, plugin, web
 npm run lint    # eslint
 ```
 
-## Current status (step 6 of 17)
+## Current status (step 7 of 17)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -60,6 +60,24 @@ npm run lint    # eslint
     - BFS queries: `hasExitPath(from)`, `findExitPath(from)` (shortest door
       path), `reachableExits(from)`; `step(dt, t, silt)` emits an event log;
       `snapshot()/restore()` for replays.
+  - **Runner physics** (`src/runner.ts`):
+    - `Runner` / `createRunner(config, seed)` — the swimmer the current
+      shoves around. Semi-implicit Euler at the fixed timestep: advection
+      pulls velocity toward the local flow exponentially (swim *with* the
+      current and you're fast; fight it and you're slow), linear drag damps
+      toward zero, a gentle cruise bias keeps you moving forward, and a hard
+      speed clamp bounds everything.
+    - Edge-triggered `jump` (vertical kick) and `dash` (forward burst), each
+      with a cooldown; held `up`/`down` swim acceleration.
+    - **Surge meter** in [0, 1]: cosine alignment between velocity and local
+      flow — swimming with the current builds it, fighting it drains it.
+    - **Coral collision**: circle-vs-AABB. A hit either bounces the runner
+      (pushed out along the shallowest axis, velocity reflected with
+      restitution) and spends Surge, or — with no Surge to cover the cost —
+      ends the run. Dead runners freeze completely.
+    - `generateCoral(seed, config)` — seeded pillar reef; same seed, same
+      coral. `snapshot()/restore()` for the step-8 replay recorder; any
+      non-finite state throws loudly instead of propagating NaN.
   - Tests: `packages/core/test/math.test.ts` (18),
     `packages/core/test/flow.test.ts` (13),
     `packages/core/test/silt.test.ts` (11) — hidden at t=0, revealed after a
@@ -70,7 +88,14 @@ npm run lint    # eslint
     `packages/core/test/corridor.test.ts` (10) — open/close on scour,
     rerouting trims the branch closest to re-burying, BFS exit paths, and
     the invariant that 20 generated seeds keep a reachable exit at every
-    sampled time over 60 simulated seconds.
+    sampled time over 60 simulated seconds;
+    `packages/core/test/runner.test.ts` (12) — advection toward the flow,
+    drag damping, edge-triggered jump/dash with cooldowns, Surge gain/loss
+    by alignment, coral bounce (Surge spend) vs coral death, bitwise
+    determinism, snapshot/restore round-trip, loud validation, and the
+    headline invariant: a no-input runner over 20 seeds never produces NaN
+    and always terminates or survives a 60 s horizon (plus a calm-water
+    survival check).
 
 ## Controls
 
