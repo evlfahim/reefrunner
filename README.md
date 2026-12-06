@@ -14,7 +14,7 @@ npm run build   # type-check + build core, plugin, web
 npm run lint    # eslint
 ```
 
-## Current status (step 5 of 17)
+## Current status (step 6 of 17)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -45,13 +45,32 @@ npm run lint    # eslint
       local density drops below the threshold (doors can re-bury themselves).
     - `snapshot()/restore()` — serialisable density state for the step-8
       replay recorder.
+  - **Corridor graph** (`src/corridor.ts`):
+    - `CorridorGraph` / `createCorridorGraph(nodes, doors, config)` — rooms
+      (nodes) connected by hidden coral doors (edges). Doors open when the
+      silt field reveals them and close when silt settles back over them
+      (`closeThreshold`, with hysteresis vs the reveal threshold).
+    - Rerouting rule: at most `maxOpenBranches` non-permanent doors stay
+      open; when more scour open, the branch closest to re-burying (highest
+      density) closes — and latches closed until re-burial, so reroutes
+      never flap.
+    - `generateCorridor(seed)` — seeded layered generator: entry → junction
+      layers → exit, with one permanent "main channel" (`alwaysOpen` doors)
+      guaranteeing a reachable exit at all times.
+    - BFS queries: `hasExitPath(from)`, `findExitPath(from)` (shortest door
+      path), `reachableExits(from)`; `step(dt, t, silt)` emits an event log;
+      `snapshot()/restore()` for replays.
   - Tests: `packages/core/test/math.test.ts` (18),
     `packages/core/test/flow.test.ts` (13),
     `packages/core/test/silt.test.ts` (11) — hidden at t=0, revealed after a
     known number of simulated seconds under seed `'reef-silt'` (door at
     (300, −500) reveals at t ≈ 9.7 s), bitwise determinism across twin
     fields, bounded density over a 300 s horizon, settling re-buries doors
-    in calm water, snapshot/restore round-trip.
+    in calm water, snapshot/restore round-trip;
+    `packages/core/test/corridor.test.ts` (10) — open/close on scour,
+    rerouting trims the branch closest to re-burying, BFS exit paths, and
+    the invariant that 20 generated seeds keep a reachable exit at every
+    sampled time over 60 simulated seconds.
 
 ## Controls
 
