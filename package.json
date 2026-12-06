@@ -12,7 +12,8 @@
   "scripts": {
     "test": "vitest run",
     "lint": "eslint .",
-    "build": "npm run build -w @reefrunner/core && npm run build -w @reefrunner/plugin && npm run build -w @reefrunner/web"
+    "build": "npm run build -w @reefrunner/core && npm run build -w @reefrunner/plugin && npm run build -w @reefrunner/web",
+    "gen": "npm run gen -w @reefrunner/core --"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

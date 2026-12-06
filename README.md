@@ -14,7 +14,7 @@ npm run build   # type-check + build core, plugin, web
 npm run lint    # eslint
 ```
 
-## Current status (step 8 of 17)
+## Current status (step 9 of 17)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -78,6 +78,24 @@ npm run lint    # eslint
     - `generateCoral(seed, config)` — seeded pillar reef; same seed, same
       coral. `snapshot()/restore()` for the step-8 replay recorder; any
       non-finite state throws loudly instead of propagating NaN.
+      non-finite state throws loudly instead of propagating NaN.
+   - **Level generator** (`src/level.ts`):
+     - `generateLevelJSON(seed, config)` — seeded, difficulty-curved level
+       exported as pure JSON (`LevelJSON`): corridor graph + coral field +
+       silt/flow configs. Same seed → byte-identical output.
+     - `DEFAULT_CURVE` — piecewise-linear difficulty knots over distance:
+       flow strength ramps up, silt scour rate ramps down, coral density and
+       door spacing ramp up. `sampleDifficulty(curve, distance)` interpolates
+       (clamped at both ends); each corridor layer gets its knot baked into
+       the exported JSON.
+     - `levelToJSON(level)` / `parseLevelJSON(text)` — stable-key JSON
+       serialisation and loud schema validation.
+     - `levelSubSeed(seed, label)` — deterministic sub-stream seeds for
+       later tooling (sim harness, balance sweep).
+   - **CLI** (`scripts/gen.ts`): `npm run gen -- --seed 7` writes
+     `packages/core/levels/level-7.json` (or `--out <path>`, or `--stdout`).
+     Runs the TypeScript sources directly via Node's type-stripping loader
+     (`scripts/register.ts` + `scripts/ts-js-loader.ts`) — no build step.
    - **Replay recorder** (`src/replay.ts`):
      - `ReplayRecorder(seed, {flowConfig, runnerConfig, coralConfig})` —
        builds the world from the seed and logs every fixed-timestep input
@@ -115,7 +133,15 @@ npm run lint    # eslint
     logs and swapped seeds fail verification with mismatched hashes, empty
     and mid-run-death replays verify, custom configs replay faithfully,
     invalid recordings throw loudly, and the recorder's world matches a
-    hand-built world from the same seed.
+    hand-built world from the same seed;
+    `packages/core/test/level.test.ts` (10) — golden-file tests: seeds `7`
+    and `reef` must match the committed JSON under `test/golden/`
+    byte-for-byte (regenerate with `npm run gen -- --seed 7 --out
+    test/golden/level-7.json` after intentional generator changes), numeric
+    and string seeds agree, different seeds differ, the main channel is a
+    connected permanent-door chain from entry to exit, the difficulty curve
+    is piecewise-linear, clamped and monotonic, and malformed level JSON
+    throws loudly.
 
 ## Controls
 

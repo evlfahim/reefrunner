@@ -1,0 +1,355 @@
+{
+  "version": 1,
+  "seed": "7",
+  "seedNumber": 3440739932,
+  "curve": [
+    {
+      "distance": 0,
+      "flowStrength": 0.7,
+      "scourRate": 0.03,
+      "coralSpacing": 260,
+      "doorSpacing": 640
+    },
+    {
+      "distance": 2500,
+      "flowStrength": 1,
+      "scourRate": 0.02,
+      "coralSpacing": 190,
+      "doorSpacing": 480
+    },
+    {
+      "distance": 6000,
+      "flowStrength": 1.4,
+      "scourRate": 0.012,
+      "coralSpacing": 140,
+      "doorSpacing": 360
+    },
+    {
+      "distance": 12000,
+      "flowStrength": 1.8,
+      "scourRate": 0.008,
+      "coralSpacing": 110,
+      "doorSpacing": 280
+    }
+  ],
+  "nodes": [
+    {
+      "id": "entry",
+      "x": 0,
+      "y": 0,
+      "kind": "entry"
+    },
+    {
+      "id": "n1-0",
+      "x": 420,
+      "y": -32,
+      "kind": "junction"
+    },
+    {
+      "id": "n1-1",
+      "x": 420,
+      "y": 189,
+      "kind": "junction"
+    },
+    {
+      "id": "n1-2",
+      "x": 420,
+      "y": -168,
+      "kind": "junction"
+    },
+    {
+      "id": "n2-0",
+      "x": 840,
+      "y": 190,
+      "kind": "junction"
+    },
+    {
+      "id": "n3-0",
+      "x": 1260,
+      "y": -191,
+      "kind": "junction"
+    },
+    {
+      "id": "n4-0",
+      "x": 1680,
+      "y": -2,
+      "kind": "junction"
+    },
+    {
+      "id": "n5-0",
+      "x": 2100,
+      "y": 4,
+      "kind": "junction"
+    },
+    {
+      "id": "n6-0",
+      "x": 2520,
+      "y": -243,
+      "kind": "junction"
+    },
+    {
+      "id": "n6-1",
+      "x": 2520,
+      "y": -164,
+      "kind": "junction"
+    },
+    {
+      "id": "exit",
+      "x": 2940,
+      "y": 0,
+      "kind": "exit"
+    }
+  ],
+  "doors": [
+    {
+      "id": "door-0",
+      "from": "entry",
+      "to": "n1-0",
+      "branch": "main",
+      "x": 210,
+      "y": -16,
+      "alwaysOpen": true,
+      "layer": 0
+    },
+    {
+      "id": "door-1",
+      "from": "n1-0",
+      "to": "n2-0",
+      "branch": "main",
+      "x": 630,
+      "y": 79,
+      "alwaysOpen": true,
+      "layer": 1
+    },
+    {
+      "id": "door-2",
+      "from": "n2-0",
+      "to": "n3-0",
+      "branch": "main",
+      "x": 1050,
+      "y": -0.5,
+      "alwaysOpen": true,
+      "layer": 2
+    },
+    {
+      "id": "door-3",
+      "from": "n3-0",
+      "to": "n4-0",
+      "branch": "main",
+      "x": 1470,
+      "y": -96.5,
+      "alwaysOpen": true,
+      "layer": 3
+    },
+    {
+      "id": "door-4",
+      "from": "n4-0",
+      "to": "n5-0",
+      "branch": "main",
+      "x": 1890,
+      "y": 1,
+      "alwaysOpen": true,
+      "layer": 4
+    },
+    {
+      "id": "door-5",
+      "from": "n5-0",
+      "to": "n6-1",
+      "branch": "main",
+      "x": 2310,
+      "y": -80,
+      "alwaysOpen": true,
+      "layer": 5
+    },
+    {
+      "id": "door-6",
+      "from": "n6-1",
+      "to": "exit",
+      "branch": "main",
+      "x": 2730,
+      "y": -82,
+      "alwaysOpen": true,
+      "layer": 6
+    },
+    {
+      "id": "door-7",
+      "from": "entry",
+      "to": "n2-0",
+      "branch": "branch-0",
+      "x": 420,
+      "y": 95,
+      "alwaysOpen": false,
+      "layer": 0
+    },
+    {
+      "id": "door-8",
+      "from": "n1-0",
+      "to": "n3-0",
+      "branch": "branch-1",
+      "x": 840,
+      "y": -111.5,
+      "alwaysOpen": false,
+      "layer": 1
+    },
+    {
+      "id": "door-9",
+      "from": "n1-1",
+      "to": "n3-0",
+      "branch": "branch-1",
+      "x": 840,
+      "y": -1,
+      "alwaysOpen": false,
+      "layer": 1
+    },
+    {
+      "id": "door-10",
+      "from": "n1-2",
+      "to": "n3-0",
+      "branch": "branch-1",
+      "x": 840,
+      "y": -179.5,
+      "alwaysOpen": false,
+      "layer": 1
+    },
+    {
+      "id": "door-11",
+      "from": "n2-0",
+      "to": "n4-0",
+      "branch": "branch-2",
+      "x": 1260,
+      "y": 94,
+      "alwaysOpen": false,
+      "layer": 2
+    },
+    {
+      "id": "door-12",
+      "from": "n3-0",
+      "to": "n5-0",
+      "branch": "branch-3",
+      "x": 1680,
+      "y": -93.5,
+      "alwaysOpen": false,
+      "layer": 3
+    },
+    {
+      "id": "door-13",
+      "from": "n4-0",
+      "to": "n6-1",
+      "branch": "branch-4",
+      "x": 2100,
+      "y": -83,
+      "alwaysOpen": false,
+      "layer": 4
+    },
+    {
+      "id": "door-14",
+      "from": "n5-0",
+      "to": "exit",
+      "branch": "branch-5",
+      "x": 2520,
+      "y": 2,
+      "alwaysOpen": false,
+      "layer": 5
+    }
+  ],
+  "coral": [
+    {
+      "id": "coral-0",
+      "x": 207.72,
+      "y": -31.586795151233673,
+      "w": 34,
+      "h": 308.3140974678099
+    },
+    {
+      "id": "coral-1",
+      "x": 432.44,
+      "y": -168.0408164858818,
+      "w": 34,
+      "h": 279.1150902211666
+    },
+    {
+      "id": "coral-2",
+      "x": 657.16,
+      "y": 189.8554565012455,
+      "w": 34,
+      "h": 155.79784664325416
+    },
+    {
+      "id": "coral-3",
+      "x": 881.88,
+      "y": -190.52339553833008,
+      "w": 34,
+      "h": 130.34869770519435
+    },
+    {
+      "id": "coral-4",
+      "x": 1106.6,
+      "y": -1.5719670057296753,
+      "w": 34,
+      "h": 121.12476288340986
+    },
+    {
+      "id": "coral-5",
+      "x": 1331.32,
+      "y": 3.5959522426128387,
+      "w": 34,
+      "h": 166.85535775497556
+    },
+    {
+      "id": "coral-6",
+      "x": 1556.04,
+      "y": -242.40956991910934,
+      "w": 34,
+      "h": 237.038321075961
+    },
+    {
+      "id": "coral-7",
+      "x": 1780.76,
+      "y": -291.6796436905861,
+      "w": 34,
+      "h": 168.78758140839636
+    },
+    {
+      "id": "coral-8",
+      "x": 2005.48,
+      "y": 147.61040583252907,
+      "w": 34,
+      "h": 313.01400426775217
+    },
+    {
+      "id": "coral-9",
+      "x": 2230.2,
+      "y": 180.60669630765915,
+      "w": 34,
+      "h": 182.25337027572095
+    },
+    {
+      "id": "coral-10",
+      "x": 2454.92,
+      "y": 257.81478464603424,
+      "w": 34,
+      "h": 220.62800459563732
+    },
+    {
+      "id": "coral-11",
+      "x": 2679.64,
+      "y": 102.33502089977264,
+      "w": 34,
+      "h": 170.8025834336877
+    },
+    {
+      "id": "coral-12",
+      "x": 2904.36,
+      "y": 314.9888552725315,
+      "w": 34,
+      "h": 213.31936943344772
+    }
+  ],
+  "silt": {
+    "scourRate": 0.02496
+  },
+  "flow": {
+    "flowStrength": 0.8512
+  },
+  "length": 2940
+}

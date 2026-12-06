@@ -12,6 +12,7 @@
   "include": [
     "eslint.config.js",
     "packages/*/src/**/*.ts",
-    "packages/*/test/**/*.ts"
+    "packages/*/test/**/*.ts",
+    "packages/*/scripts/**/*.ts"
   ]
 }
