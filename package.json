@@ -15,7 +15,8 @@
     "build": "npm run build -w @reefrunner/core && npm run build -w @reefrunner/plugin && npm run build -w @reefrunner/web",
     "gen": "npm run gen -w @reefrunner/core --",
     "sim": "npm run sim -w @reefrunner/core --",
-    "sweep": "npm run sweep -w @reefrunner/core --"
+    "sweep": "npm run sweep -w @reefrunner/core --",
+    "smoke": "npm run smoke -w @reefrunner/web --"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "smoke": "node --experimental-strip-types --import ./scripts/register.ts scripts/smoke.ts"
   },
   "dependencies": {
     "@reefrunner/core": "0.1.0"
