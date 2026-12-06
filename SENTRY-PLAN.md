@@ -32,7 +32,7 @@ The game is split so the mechanic is host-agnostic. `packages/core` exports pure
 
 ## Steps
 - [x] 1. Fix eslint.config.js: revert `tseslint.defineConfig` back to `tseslint.config`, add `'@typescript-eslint/no-deprecated': 'off'` to rules, then confirm `npm run lint` exits 0 with zero errors.
-- [ ] 2. After lint passes, run `npm test` to confirm the 2 placeholder tests still pass, then run `npx tsc -b` to confirm type-checking is still green, then verify `npm run build` succeeds — all three commands must exit 0 before marking step 1 done.
+- [x] 2. After lint passes, run `npm test` to confirm the 2 placeholder tests still pass, then run `npx tsc -b` to confirm type-checking is still green, then verify `npm run build` succeeds — all three commands must exit 0 before marking step 1 done.
 - [ ] 3. Implement seeded math in core: mulberry32 RNG, vec2 helpers, hash-to-seed from a string; unit-test determinism across 1000 draws and identical results in two worlds built from the same seed.
 - [ ] 4. Implement the flow field: `sampleFlow(x, y, t)` from curl noise plus a drifting eddy layer; test that numerically computed divergence stays under epsilon and that sampling is order-independent.
 - [ ] 5. Implement the silt/visibility field: silt density advected and scoured by flow, `isDoorRevealed(door, silt)`; test that a door hidden at t=0 becomes revealed after N simulated seconds under a known seed.
