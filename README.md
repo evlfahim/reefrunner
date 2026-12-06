@@ -14,7 +14,7 @@ npm run build   # type-check + build core, plugin, web
 npm run lint    # eslint
 ```
 
-## Current status (step 4 of 17)
+## Current status (step 5 of 17)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -35,11 +35,23 @@ npm run lint    # eslint
       never matters; identical results in any order, in Node or browser.
     - `numericalDivergence(field, x, y, t)` and `flowSpeed(...)` helpers used
       by tests and later by the sim harness.
-  - Tests: `packages/core/test/math.test.ts` (18) and
-    `packages/core/test/flow.test.ts` (13) — divergence < 1e-6 across 40
-    points × 6 times (plus custom-config, curl-only and eddy-only variants),
-    order-independent sampling, bitwise determinism across twin fields,
-    boundedness over a 3000 s horizon.
+  - **Silt/visibility field** (`src/silt.ts`):
+    - `SiltField` / `createSiltField(flow, doors, config)` — per-door silt
+      density in [0, maxDensity], advected and scoured by the flow field:
+      fast water strips silt (`scourRate * |v|` per second), slow water lets
+      it settle back toward `maxDensity`. Semi-implicit Euler at the fixed
+      timestep; no RNG state consumed, so replays are byte-stable.
+    - `isDoorRevealed(door, silt, threshold)` — pure rule: revealed once
+      local density drops below the threshold (doors can re-bury themselves).
+    - `snapshot()/restore()` — serialisable density state for the step-8
+      replay recorder.
+  - Tests: `packages/core/test/math.test.ts` (18),
+    `packages/core/test/flow.test.ts` (13),
+    `packages/core/test/silt.test.ts` (11) — hidden at t=0, revealed after a
+    known number of simulated seconds under seed `'reef-silt'` (door at
+    (300, −500) reveals at t ≈ 9.7 s), bitwise determinism across twin
+    fields, bounded density over a 300 s horizon, settling re-buries doors
+    in calm water, snapshot/restore round-trip.
 
 ## Controls
 

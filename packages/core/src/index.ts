@@ -8,6 +8,7 @@
 
 export * from './math.js';
 export * from './flow.js';
+export * from './silt.js';
 
 export const CORE_VERSION = '0.1.0';
 
