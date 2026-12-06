@@ -15,6 +15,7 @@
   "scripts": {
     "build": "tsc -b",
     "test": "vitest run",
-    "gen": "node --experimental-strip-types --import ./scripts/register.ts scripts/gen.ts"
+    "gen": "node --experimental-strip-types --import ./scripts/register.ts scripts/gen.ts",
+    "sim": "node --experimental-strip-types --import ./scripts/register.ts scripts/sim.ts"
   }
 }

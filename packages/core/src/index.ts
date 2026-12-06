@@ -13,6 +13,7 @@ export * from './corridor.js';
 export * from './runner.js';
 export * from './replay.js';
 export * from './level.js';
+export * from './sim.js';
 
 export const CORE_VERSION = '0.1.0';
 

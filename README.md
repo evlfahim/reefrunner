@@ -12,9 +12,11 @@ npm test        # vitest across all packages
 npm run dev     # web shell (Vite)
 npm run build   # type-check + build core, plugin, web
 npm run lint    # eslint
+npm run gen -- --seed 7          # export a level as JSON
+npm run sim -- --seed 7 --seconds 60   # headless sim: metrics + invariants
 ```
 
-## Current status (step 9 of 17)
+## Current status (step 10 of 17)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -78,7 +80,26 @@ npm run lint    # eslint
     - `generateCoral(seed, config)` — seeded pillar reef; same seed, same
       coral. `snapshot()/restore()` for the step-8 replay recorder; any
       non-finite state throws loudly instead of propagating NaN.
-      non-finite state throws loudly instead of propagating NaN.
+   - **Sim harness** (`src/sim.ts`):
+     - `runSim(seed, {seconds, policy, level, dt})` — headless simulation of
+       a seeded reef: builds the full world from a `LevelJSON` (flow field,
+       silt field, corridor graph, runner + coral) and steps it at the fixed
+       timestep. Returns `SimMetrics`: doors found, reroutes, deaths, Surge
+       uptime, distance, hits, max flow speed, final snapshot, and any
+       invariant violations. Deterministic: same seed → same metrics.
+     - Invariants checked every step (recorded, never thrown): **no NaN**
+       (runner state, silt densities, flow speeds), **no stuck-in-wall** (a
+       living runner never overlaps coral), **bounded flow** (local current
+       speed ≤ `MAX_FLOW_SPEED`).
+     - Deterministic pilot policies drive the run without a human:
+       `pilotPolicy` (dash + coral avoidance), `survivalPolicy` (spends
+       Surge to shatter coral), `longRunPolicy` (default: adds a Surge
+       budget rule so 60 s runs reach the hidden doors).
+     - `buildSimWorld(level)` exposes the assembled world; `formatSimReport`
+       renders the CLI output.
+   - **CLI** (`scripts/sim.ts`): `npm run sim -- --seed 7 --seconds 60`
+      prints doors found, reroutes, deaths, Surge uptime and the invariant
+      verdict; exits non-zero if any invariant was violated.
    - **Level generator** (`src/level.ts`):
      - `generateLevelJSON(seed, config)` — seeded, difficulty-curved level
        exported as pure JSON (`LevelJSON`): corridor graph + coral field +
@@ -141,7 +162,15 @@ npm run lint    # eslint
     and string seeds agree, different seeds differ, the main channel is a
     connected permanent-door chain from entry to exit, the difficulty curve
     is piecewise-linear, clamped and monotonic, and malformed level JSON
-    throws loudly.
+    throws loudly;
+    `packages/core/test/sim.test.ts` (11) — the headline invariant test:
+    20 seeds each run 20 s of headless simulation with zero violations
+    (no NaN, no stuck-in-wall, bounded flow), the full metric set is
+    reported for every seed, runs are deterministic (same seed → identical
+    metrics), numeric/string seeds agree, nonsense durations throw loudly,
+    the pilot policies are pure and silent for dead runners, the report
+    formatter prints the four headline metrics, and the 60 s seed-7 run
+    stays clean and terminates.
 
 ## Controls
 
