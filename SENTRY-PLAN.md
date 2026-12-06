@@ -38,7 +38,7 @@ The game is split so the mechanic is host-agnostic. `packages/core` exports pure
 - [x] 5. Implement the silt/visibility field: silt density advected and scoured by flow, `isDoorRevealed(door, silt)`; test that a door hidden at t=0 becomes revealed after N simulated seconds under a known seed.
 - [x] 6. Implement the corridor graph and rerouting rules (doors as edges, branch open/close on scour); test with BFS that every generated seed keeps at least one reachable exit path at all sampled times.
 - [x] 7. Implement runner physics: advection from the flow field, drag, jump/dash, coral collision, Surge meter gain/loss; test that a no-input runner never produces NaN and always terminates or survives a fixed horizon.
-- [ ] 8. Implement the deterministic replay recorder (seed + timestamped input log) and a `replay()` verifier; test that recording then replaying a 30s run reproduces the final snapshot hash exactly.
+- [x] 8. Implement the deterministic replay recorder (seed + timestamped input log) and a `replay()` verifier; test that recording then replaying a 30s run reproduces the final snapshot hash exactly.
 - [ ] 9. Implement the level generator with a difficulty curve and export it as JSON; add a `npm run gen -- --seed 7` script and golden-file test the output so generator changes are visible in diffs.
 - [ ] 10. Build the headless sim harness: `npm run sim -- --seed 7 --seconds 60` prints doors found, reroutes, deaths and Surge uptime; add a test asserting the invariant checks (no NaN, no stuck-in-wall, bounded flow) pass for 20 seeds.
 - [ ] 11. Add the balance sweep CLI: grid-search flowStrength x siltRate x doorSpacing, write `metrics.csv`, and test it on a 2x2 grid so the sweep is proven to run end to end.
