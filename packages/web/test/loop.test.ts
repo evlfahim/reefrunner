@@ -22,7 +22,7 @@ describe('GameLoop', () => {
       () => {
         renders++;
       },
-      { dt: FIXED_DT },
+      { dt: FIXED_DT, maxFrameTime: 1.0 },
     );
     const n = loop.advance(1.0);
     expect(n).toBe(60);
@@ -33,8 +33,8 @@ describe('GameLoop', () => {
 
   it('passes the leftover fraction as interpolation alpha in [0, 1)', () => {
     const alphas: number[] = [];
-    const loop = new GameLoop(() => {}, (a) => { alphas.push(a); }, { dt: FIXED_DT });
-    loop.advance(0.5); // 30 steps, half a step left over
+    const loop = new GameLoop(() => {}, (a) => { alphas.push(a); }, { dt: FIXED_DT, maxFrameTime: 1 });
+    loop.advance(0.5 + FIXED_DT / 2); // 30 steps, half a step left over
     expect(alphas).toHaveLength(1);
     expect(alphas[0]).toBeCloseTo(0.5, 9);
     loop.advance(FIXED_DT); // exactly one more step, alpha ~ 0
@@ -45,11 +45,13 @@ describe('GameLoop', () => {
   it('accumulates sub-step time across frames', () => {
     let steps = 0;
     const loop = new GameLoop(() => { steps++; }, () => {}, { dt: FIXED_DT });
-    loop.advance(0.01); // no step yet
+    loop.advance(0.005); // no step yet
     expect(steps).toBe(0);
-    loop.advance(0.01); // still no step
+    loop.advance(0.005); // still no step (0.01 < 1/60)
     expect(steps).toBe(0);
-    loop.advance(FIXED_DT - 0.01); // now one step fires
+    loop.advance(0.005); // still no step (0.015 < 1/60)
+    expect(steps).toBe(0);
+    loop.advance(0.005); // 0.02 > 1/60: one step fires
     expect(steps).toBe(1);
   });
 

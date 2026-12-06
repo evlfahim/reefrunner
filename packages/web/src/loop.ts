@@ -54,7 +54,8 @@ export class GameLoop {
   private running = false;
   private frameHandle: number | null = null;
   private lastTimeMs = 0;
-  private accumulator = 0;
+  /** Total simulated time (seconds), kept as an exact multiple of dt. */
+  private simulated = 0;
   /** Steps executed since start (diagnostics/tests). */
   private steps = 0;
 
@@ -96,7 +97,7 @@ export class GameLoop {
     if (this.running) return;
     this.running = true;
     this.lastTimeMs = this.now();
-    this.accumulator = 0;
+    this.simulated = 0;
     this.scheduleFrame();
   }
 
@@ -137,15 +138,25 @@ export class GameLoop {
     }
     // Spiral-of-death guard: never simulate more than maxFrameTime per frame.
     const clamped = Math.min(frameTimeSec, this.maxFrameTime);
-    this.accumulator += clamped;
+    this.simulated += clamped;
+    // Derive the step count from the total simulated time instead of
+    // repeatedly subtracting dt: repeated subtraction accumulates
+    // floating-point drift (60 subtractions of 1/60 from 1.0 leave a
+    // ~1e-16 residue, silently dropping a step). A tiny epsilon absorbs
+    // the same residue when the total lands just below a step boundary.
+    const EPS = 1e-9;
+    const targetSteps = Math.floor((this.simulated + EPS) / this.dt);
     let steps = 0;
-    while (this.accumulator >= this.dt) {
+    while (this.steps < targetSteps) {
       this.stepFn(this.dt);
-      this.accumulator -= this.dt;
       this.steps++;
       steps++;
     }
-    this.renderFn(this.accumulator / this.dt);
+    // Leftover fraction of a step, in [0, 1): the interpolation alpha.
+    // Computed from the step count (not total simulated time) so the
+    // floating-point residue of the total cannot leak into alpha.
+    const alpha = (this.simulated - this.steps * this.dt) / this.dt;
+    this.renderFn(alpha < 0 ? 0 : alpha);
     return steps;
   }
 }
