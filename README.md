@@ -14,9 +14,10 @@ npm run build   # type-check + build core, plugin, web
 npm run lint    # eslint
 npm run gen -- --seed 7          # export a level as JSON
 npm run sim -- --seed 7 --seconds 60   # headless sim: metrics + invariants
+npm run sweep -- --out metrics.csv     # balance sweep: flow x silt x doors -> CSV
 ```
 
-## Current status (step 10 of 17)
+## Current status (step 11 of 17)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -100,6 +101,19 @@ npm run sim -- --seed 7 --seconds 60   # headless sim: metrics + invariants
    - **CLI** (`scripts/sim.ts`): `npm run sim -- --seed 7 --seconds 60`
       prints doors found, reroutes, deaths, Surge uptime and the invariant
       verdict; exits non-zero if any invariant was violated.
+   - **Balance sweep** (`src/sweep.ts`):
+     - `runSweep(grid, {seeds, seconds})` — grid-searches the three balance
+       knobs (flowStrength x siltRate x doorSpacing): each grid point builds
+       a level with those exact values (`buildSweepLevel`, with the corridor
+       pruned so hidden doors sit ~`doorSpacing` apart via
+       `pruneDoorsToSpacing`) and runs the sim harness on every seed.
+       Deterministic: same grid → same rows, same order.
+     - `formatSweepCSV(result)` — stable CSV serialisation (header + one row
+       per grid point x seed, with a `violations` column).
+   - **CLI** (`scripts/sweep.ts`): `npm run sweep -- --out metrics.csv`
+     grid-searches the axes (`--flow 0.8,1.2 --silt 0.02,0.04 --doors
+     400,600`, defaults give a 2x2x2 grid) and writes `metrics.csv`;
+     exits non-zero if any run violated an invariant.
    - **Level generator** (`src/level.ts`):
      - `generateLevelJSON(seed, config)` — seeded, difficulty-curved level
        exported as pure JSON (`LevelJSON`): corridor graph + coral field +
@@ -171,6 +185,13 @@ npm run sim -- --seed 7 --seconds 60   # headless sim: metrics + invariants
     the pilot policies are pure and silent for dead runners, the report
     formatter prints the four headline metrics, and the 60 s seed-7 run
     stays clean and terminates.
+    `packages/core/test/sweep.test.ts` (13) — the balance sweep: grid points
+    bake their flowStrength/siltRate into the level and prune hidden doors
+    to the target spacing (main channel never pruned, input never mutated),
+    a 2x2 grid produces deterministic rows in order, CSV serialisation is
+    stable and quotes correctly, and the CLI is proven end to end on a 2x2
+    grid: it writes a well-formed `metrics.csv` (header + 8 rows) into a
+    temp folder and reports zero invariant violations.
 
 ## Controls
 

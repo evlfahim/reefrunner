@@ -44,6 +44,12 @@ export interface SimOptions {
   seconds?: number;
   /** Level generator config forwarded to `generateLevelJSON`. */
   level?: Parameters<typeof generateLevelJSON>[1];
+  /**
+   * Pre-built level to simulate instead of generating one (used by the
+   * balance sweep to inject a door-spacing-pruned level). Mutually
+   * exclusive with `level`: when both are given, `levelJSON` wins.
+   */
+  levelJSON?: LevelJSON;
   /** Per-step input policy; defaults to the built-in deterministic pilot. */
   policy?: SimPolicy;
   /** Fixed timestep override (defaults to the core FIXED_DT). */
@@ -121,7 +127,7 @@ export function runSim(seed: string | number, options: SimOptions = {}): SimMetr
   }
   const policy = options.policy ?? longRunPolicy;
 
-  const level = generateLevelJSON(seed, options.level);
+  const level = options.levelJSON ?? generateLevelJSON(seed, options.level);
   const world = buildSimWorld(level);
   const steps = Math.round(seconds / dt);
 
