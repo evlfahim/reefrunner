@@ -37,7 +37,10 @@ export class InputMapper {
   private readonly detachFns: (() => void)[] = [];
   private disposed = false;
 
-  constructor(private readonly targets: InputTargets) {
+  private readonly targets: InputTargets;
+
+  constructor(targets: InputTargets) {
+    this.targets = targets;
     const { window, canvas } = this.targets;
 
     const onKeyDown = (e: KeyboardEvent): void => {

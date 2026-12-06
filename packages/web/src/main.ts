@@ -20,6 +20,7 @@ import {
   buildSimWorld,
   longRunPolicy,
   generateLevelJSON,
+  coreInfo,
   FIXED_DT,
 } from '@reefrunner/core';
 import type { LevelJSON, RunnerInput, SimWorld, Vec2 } from '@reefrunner/core';
@@ -29,6 +30,11 @@ import { ReefRenderer } from './render.js';
 
 /** Seed for the shell run (overridable with ?seed=NAME in the URL). */
 const DEFAULT_SEED = 'reef';
+
+// Stamp the core identity into the bundle so the smoke check can verify the
+// shell really carries the core surface (and it shows up in devtools).
+const CORE = coreInfo();
+console.info(`ReefRunner shell — core ${CORE.name}@${CORE.version}, dt=${String(CORE.fixedDt)}s`);
 
 /**
  * The shell session: owns the world, input, renderer and loop. Exported so

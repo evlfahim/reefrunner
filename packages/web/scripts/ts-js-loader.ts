@@ -4,4 +4,4 @@
  * directly (no build step needed). Shared with the core package's scripts.
  */
 
-export { resolve } from '../../core/scripts/ts-js-loader.js';
+export { resolve } from '../../core/scripts/ts-js-loader.ts';

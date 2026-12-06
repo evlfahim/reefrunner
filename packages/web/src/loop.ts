@@ -154,9 +154,10 @@ export class GameLoop {
     }
     // Leftover fraction of a step, in [0, 1): the interpolation alpha.
     // Computed from the step count (not total simulated time) so the
-    // floating-point residue of the total cannot leak into alpha.
+    // floating-point residue of the total cannot leak into alpha; a tiny
+    // negative residue (total lands just below a boundary) clamps to 0.
     const alpha = (this.simulated - this.steps * this.dt) / this.dt;
-    this.renderFn(alpha < 0 ? 0 : alpha);
+    this.renderFn(alpha < 0 ? 0 : alpha >= 1 ? 0 : alpha);
     return steps;
   }
 }
