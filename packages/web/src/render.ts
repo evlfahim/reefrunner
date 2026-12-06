@@ -10,12 +10,20 @@
  * Layers (back to front):
  *  1. water gradient + drifting light bands;
  *  2. the live current field as faint drifting streaklets (the mechanic made
- *     visible — step 13 adds the full flow-arrow overlay on F);
+ *     visible);
  *  3. coral pillars;
  *  4. corridor doors: permanent ones shimmer, hidden ones stay invisible
  *     until the silt field reveals them (then they glow);
  *  5. the runner (interpolated) with a Surge meter ring;
- *  6. HUD: seed, distance, Surge, doors found.
+ *  6. readability aids (step 15):
+ *     - the full flow-arrow overlay (toggle with F): arrowheads on a denser
+ *       lattice, length + brightness scaled by local flow speed;
+ *     - the pre-reroute telegraph (toggle with V, on by default): a 3-beat
+ *       pulse ring around any hidden door whose silt density is within
+ *       `telegraphBand` of the reveal/close threshold — the current is
+ *       turning, the corridor is about to change;
+ *     - a slow-mo vignette + label while Shift is held;
+ *  7. HUD: seed, distance, Surge, doors found, aid hints.
  */
 
 import type { Vec2 } from '@reefrunner/core';
@@ -33,6 +41,12 @@ export interface RenderFrame {
   t: number;
   /** Doors found so far (non-permanent doors opened at least once). */
   doorsFound: number;
+  /** Draw the full flow-arrow overlay (F toggle). */
+  overlay?: boolean;
+  /** Draw the slow-mo vignette + label (Shift hold). */
+  slowMo?: boolean;
+  /** Draw the pre-reroute telegraph pulses (V toggle). */
+  telegraph?: boolean;
 }
 
 /** Renderer options. */
@@ -41,12 +55,18 @@ export interface RendererOptions {
   zoom?: number;
   /** Camera lookahead in world units (runner sits this far left). Default 180. */
   lookahead?: number;
+  /**
+   * Silt-density band (above the reveal threshold) inside which a hidden
+   * door telegraphs an imminent reroute. Default 0.12.
+   */
+  telegraphBand?: number;
 }
 
 /** Resolved renderer options. */
 export interface ResolvedRendererOptions {
   zoom: number;
   lookahead: number;
+  telegraphBand: number;
 }
 
 /**
@@ -66,15 +86,19 @@ export class ReefRenderer {
   ) {
     const zoom = options.zoom ?? 1;
     const lookahead = options.lookahead ?? 180;
+    const telegraphBand = options.telegraphBand ?? 0.12;
     if (!Number.isFinite(zoom) || zoom <= 0) {
       throw new Error(`ReefRenderer: zoom must be positive, got ${String(zoom)}`);
     }
     if (!Number.isFinite(lookahead) || lookahead < 0) {
       throw new Error(`ReefRenderer: lookahead must be >= 0, got ${String(lookahead)}`);
     }
+    if (!Number.isFinite(telegraphBand) || telegraphBand <= 0 || telegraphBand > 1) {
+      throw new Error(`ReefRenderer: telegraphBand must be in (0, 1], got ${String(telegraphBand)}`);
+    }
     this.ctx = ctx;
     this.canvasEl = canvas;
-    this.options = { zoom, lookahead };
+    this.options = { zoom, lookahead, telegraphBand };
   }
 
   /** The canvas this renderer draws into. */
@@ -124,6 +148,9 @@ export class ReefRenderer {
     this.drawCoral(g, world, camera);
     this.drawDoors(g, world, camera, frame.t);
     this.drawRunner(g, world, frame, camera);
+    if (frame.overlay) this.drawFlowArrows(g, world, frame);
+    if (frame.telegraph !== false) this.drawTelegraph(g, world, camera, frame.t);
+    if (frame.slowMo) this.drawSlowMo(g, frame.t);
     this.drawHud(g, world, frame);
   }
 
@@ -189,6 +216,55 @@ export class ReefRenderer {
     g.restore();
   }
 
+  /**
+   * The full flow-arrow overlay (F toggle): a denser lattice of arrows with
+   * arrowheads, length and brightness scaled by local flow speed. This is
+   * the readability tool for reading the current before committing to a
+   * line — hold Shift alongside it for slow-mo.
+   */
+  private drawFlowArrows(g: CanvasRenderingContext2D, world: SimWorld, frame: RenderFrame): void {
+    const { zoom } = this.options;
+    const spacing = 48;
+    g.save();
+    g.lineWidth = 1.5 * zoom;
+    for (let sy = spacing / 2; sy < this.height; sy += spacing) {
+      for (let sx = spacing / 2; sx < this.width; sx += spacing) {
+        // Screen -> world.
+        const wx = (sx - this.width * 0.35) / zoom + frame.runnerPos.x - this.options.lookahead;
+        const wy = (sy - this.height * 0.5) / zoom + frame.runnerPos.y;
+        const v = world.flow.sampleFlow(wx, wy, frame.t);
+        const speed = Math.hypot(v.x, v.y);
+        if (speed < 1e-6) continue;
+        // Length and brightness scale with speed (clamped so the overlay
+        // stays readable in fast water).
+        const norm = Math.min(1, speed / 120);
+        const len = (10 + 16 * norm) * zoom;
+        const ux = v.x / speed;
+        const uy = v.y / speed;
+        const tail = { x: sx - ux * len * 0.5, y: sy - uy * len * 0.5 };
+        const head = { x: sx + ux * len * 0.5, y: sy + uy * len * 0.5 };
+        const alpha = 0.35 + 0.55 * norm;
+        g.strokeStyle = `rgba(159, 232, 255, ${alpha.toFixed(3)})`;
+        g.fillStyle = `rgba(159, 232, 255, ${alpha.toFixed(3)})`;
+        // Shaft.
+        g.beginPath();
+        g.moveTo(tail.x, tail.y);
+        g.lineTo(head.x, head.y);
+        g.stroke();
+        // Arrowhead: two short strokes angled back from the head.
+        const headLen = 5 * zoom;
+        const wing = 0.5; // radians-ish spread
+        g.beginPath();
+        g.moveTo(head.x, head.y);
+        g.lineTo(head.x - headLen * (ux * Math.cos(wing) - uy * Math.sin(wing)), head.y - headLen * (uy * Math.cos(wing) + ux * Math.sin(wing)));
+        g.moveTo(head.x, head.y);
+        g.lineTo(head.x - headLen * (ux * Math.cos(wing) + uy * Math.sin(wing)), head.y - headLen * (uy * Math.cos(wing) - ux * Math.sin(wing)));
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
   private drawCoral(g: CanvasRenderingContext2D, world: SimWorld, camera: Vec2): void {
     const { zoom } = this.options;
     g.save();
@@ -242,6 +318,76 @@ export class ReefRenderer {
     g.restore();
   }
 
+  /**
+   * The pre-reroute telegraph (V toggle, on by default): hidden doors whose
+   * silt density sits within `telegraphBand` of the reveal threshold pulse
+   * with a 3-beat ring — the current is scouring hard and the corridor is
+   * about to change. Doors already open but close to re-burying pulse too
+   * (the branch you are heading for may close behind you).
+   */
+  private drawTelegraph(
+    g: CanvasRenderingContext2D,
+    world: SimWorld,
+    camera: Vec2,
+    t: number,
+  ): void {
+    const { zoom, telegraphBand } = this.options;
+    const revealThreshold = world.silt.config.revealThreshold;
+    const closeThreshold = world.corridor.config.closeThreshold;
+    const beat = (t * 3) % 1; // 3 beats per second
+    const pulse = 0.5 + 0.5 * Math.sin(beat * Math.PI * 2);
+    g.save();
+    for (const door of world.level.doors) {
+      if (door.alwaysOpen) continue; // main channel never reroutes
+      if (door.x < camera.x - 60 || door.x > camera.x + this.width / zoom + 60) continue;
+      const density = world.silt.densityAt(door);
+      const open = world.corridor.isOpen(door.id);
+      // Telegraph when the door is about to open (density just above the
+      // reveal threshold) or about to close (density just below the close
+      // threshold).
+      const nearOpen = !open && density >= revealThreshold && density < revealThreshold + telegraphBand;
+      const nearClose = open && density > closeThreshold - telegraphBand && density <= closeThreshold;
+      if (!nearOpen && !nearClose) continue;
+      const p = this.worldToScreen({ x: door.x, y: door.y }, camera);
+      const r = (14 + 10 * pulse) * zoom;
+      g.strokeStyle = nearOpen
+        ? `rgba(255, 214, 130, ${(0.35 + 0.5 * pulse).toFixed(3)})`
+        : `rgba(255, 143, 107, ${(0.35 + 0.5 * pulse).toFixed(3)})`;
+      g.lineWidth = 2 * zoom;
+      g.beginPath();
+      g.arc(p.x, p.y, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  /**
+   * The slow-mo indicator (Shift hold): a cool vignette plus a label. The
+   * simulation itself runs at quarter speed (the shell scales the loop's
+   * frame time), so this layer just marks the state on screen.
+   */
+  private drawSlowMo(g: CanvasRenderingContext2D, t: number): void {
+    g.save();
+    const grad = g.createRadialGradient(
+      this.width / 2,
+      this.height / 2,
+      Math.min(this.width, this.height) * 0.3,
+      this.width / 2,
+      this.height / 2,
+      Math.max(this.width, this.height) * 0.75,
+    );
+    grad.addColorStop(0, 'rgba(80, 160, 220, 0)');
+    grad.addColorStop(1, 'rgba(80, 160, 220, 0.28)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, this.width, this.height);
+    g.fillStyle = 'rgba(159, 232, 255, 0.9)';
+    g.font = 'bold 14px monospace';
+    const blink = 0.6 + 0.4 * Math.sin(t * 8);
+    g.globalAlpha = blink;
+    g.fillText('SLOW-MO — reading the current', 14, this.height - 16);
+    g.restore();
+  }
+
   private drawRunner(
     g: CanvasRenderingContext2D,
     world: SimWorld,
@@ -283,10 +429,13 @@ export class ReefRenderer {
     g.fillStyle = 'rgba(223, 244, 250, 0.9)';
     g.font = '13px monospace';
     const snap = world.runner.snapshot();
+    const overlay = frame.overlay ? 'ON' : 'off';
+    const telegraph = frame.telegraph !== false ? 'ON' : 'off';
     const lines = [
       `seed ${world.level.seed}   dist ${snap.distance.toFixed(0)}   doors ${String(frame.doorsFound)}`,
       `surge ${(snap.surge * 100).toFixed(0)}%   ${world.runner.alive ? 'alive' : 'DOWN — press R to restart'}`,
-      'arrows/W/S swim · space jump · shift dash · R restart',
+      'arrows/W/S swim · space jump · shift dash+slow-mo · R restart',
+      `F flow-arrows ${overlay} · V telegraph ${telegraph}`,
     ];
     for (let i = 0; i < lines.length; i++) {
       g.fillText(lines[i] ?? '', 14, 22 + i * 18);

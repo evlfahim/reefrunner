@@ -11,9 +11,19 @@
  *    structs, queueing edge-triggered verbs so input stays deterministic;
  *  - `ReefRenderer` (render.ts) draws the world with zero binary assets.
  *
+ * Readability aids (step 15):
+ *  - F toggles the full flow-arrow overlay;
+ *  - holding Shift slows the simulation to a quarter speed (slow-mo current
+ *    reading) while still dashing;
+ *  - V toggles the pre-reroute telegraph pulse (on by default).
+ *
  * The pilot policy from the core sim harness drives the runner when nobody
  * is touching the controls, so the reef is always alive to watch; the moment
  * a key or pointer is used, the human takes over.
+ *
+ * Screenshot mode: `?shot=1` freezes the pilot at a deterministic simulated
+ * time (default 12s) with the readability aids forced on, so the manual-check
+ * script can capture the same frames every run.
  */
 
 import {
@@ -26,10 +36,17 @@ import {
 import type { LevelJSON, RunnerInput, SimWorld, Vec2 } from '@reefrunner/core';
 import { GameLoop } from './loop.js';
 import { InputMapper } from './input.js';
+import type { ReadabilityAids } from './input.js';
 import { ReefRenderer } from './render.js';
 
 /** Seed for the shell run (overridable with ?seed=NAME in the URL). */
 const DEFAULT_SEED = 'reef';
+
+/** Slow-mo factor while Shift is held (simulation runs at 1/4 speed). */
+export const SLOW_MO_FACTOR = 0.25;
+
+/** Simulated time the screenshot mode freezes at (seconds). */
+export const SHOT_FREEZE_T = 12;
 
 // Stamp the core identity into the bundle so the smoke check can verify the
 // shell really carries the core surface (and it shows up in devtools).
@@ -74,10 +91,34 @@ export class ReefShell {
   /** True once a human has taken control from the pilot. */
   private humanControl = false;
 
+  // -- readability aids (step 15) -------------------------------------------
+  /** Full flow-arrow overlay (F toggle). */
+  private overlayOn = false;
+  /** Slow-mo current reading (Shift hold). */
+  private slowMoOn = false;
+  /** Pre-reroute telegraph pulse (V toggle, on by default). */
+  private telegraphOn = true;
+  /** Screenshot mode: pilot frozen at a deterministic time, aids forced on. */
+  private readonly shotMode: boolean;
+  /** Simulated seconds the screenshot mode freezes at. */
+  private readonly shotFreezeT: number;
+
   constructor(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, seed: string) {
     this.level = generateLevelJSON(seed);
     this.worldRef = buildSimWorld(this.level);
-    this.inputRef = new InputMapper({ window, canvas });
+    this.shotMode = shotModeFromUrl();
+    this.shotFreezeT = shotFreezeTFromUrl();
+    this.inputRef = new InputMapper({ window, canvas }, {
+      toggleFlowOverlay: () => {
+        this.overlayOn = !this.overlayOn;
+      },
+      setSlowMo: (active: boolean) => {
+        this.slowMoOn = active;
+      },
+      toggleTelegraph: () => {
+        this.telegraphOn = !this.telegraphOn;
+      },
+    });
     this.rendererRef = new ReefRenderer(canvas, ctx);
     this.prevPos = { ...this.worldRef.runner.pos };
     this.currPos = { ...this.worldRef.runner.pos };
@@ -89,7 +130,7 @@ export class ReefShell {
         this.stepOnce(dt);
       },
       (alpha) => {
-        this.render(alpha);
+        this.renderOnce(alpha);
       },
     );
   }
@@ -127,8 +168,60 @@ export class ReefShell {
     this.currVel = { ...world.runner.vel };
   }
 
+  /**
+   * Advance the shell by `frameTimeSec` seconds of REAL time, applying the
+   * slow-mo factor to the simulated time the loop consumes. Returns the
+   * number of fixed steps executed. Exposed so the screenshot script (and
+   * tests) can drive the shell deterministically.
+   */
+  advance(frameTimeSec: number): number {
+    const scale = this.slowMoOn ? SLOW_MO_FACTOR : 1;
+    return this.loop.advance(frameTimeSec * scale);
+  }
+
+  /**
+   * Simulate `seconds` of world time in exact fixed steps, bypassing the
+   * loop (used by screenshot mode to reach a deterministic freeze time).
+   */
+  simulate(seconds: number): void {
+    const steps = Math.round(seconds / FIXED_DT);
+    for (let i = 0; i < steps; i++) this.stepOnce(FIXED_DT);
+  }
+
+  /** True while the flow-arrow overlay is drawn. */
+  get overlay(): boolean {
+    return this.overlayOn;
+  }
+
+  /** True while slow-mo is active. */
+  get slowMo(): boolean {
+    return this.slowMoOn;
+  }
+
+  /** True while the telegraph pulse is drawn. */
+  get telegraph(): boolean {
+    return this.telegraphOn;
+  }
+
+  /** Force the readability aids (used by screenshot mode). */
+  setAids(aids: { overlay?: boolean; slowMo?: boolean; telegraph?: boolean }): void {
+    if (aids.overlay !== undefined) this.overlayOn = aids.overlay;
+    if (aids.slowMo !== undefined) this.slowMoOn = aids.slowMo;
+    if (aids.telegraph !== undefined) this.telegraphOn = aids.telegraph;
+  }
+
+  /** True when the shell is in screenshot (frozen) mode. */
+  get isShotMode(): boolean {
+    return this.shotMode;
+  }
+
+  /** Simulated seconds the screenshot mode freezes at. */
+  get shotFreeze(): number {
+    return this.shotFreezeT;
+  }
+
   /** One rendered frame: interpolate the runner, draw everything. */
-  private render(alpha: number): void {
+  renderOnce(alpha = 0): void {
     const runnerPos = lerpVec(this.prevPos, this.currPos, alpha);
     const runnerVel = lerpVec(this.prevVel, this.currVel, alpha);
     const renderer = this.rendererRef;
@@ -139,6 +232,9 @@ export class ReefShell {
       alpha,
       t: this.worldRef.runner.t,
       doorsFound: this.doorsFound.size,
+      overlay: this.overlayOn,
+      slowMo: this.slowMoOn,
+      telegraph: this.telegraphOn,
     });
   }
 
@@ -196,6 +292,40 @@ function seedFromUrl(): string {
   return DEFAULT_SEED;
 }
 
+/** Read ?shot=1 from the URL: deterministic frozen-frame screenshot mode. */
+function shotModeFromUrl(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('shot') === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Read ?shotT=SECONDS from the URL (screenshot freeze time, default 12s). */
+function shotFreezeTFromUrl(): number {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('shotT');
+    if (raw !== null) {
+      const v = Number.parseFloat(raw);
+      if (Number.isFinite(v) && v > 0 && v <= 600) return v;
+    }
+  } catch {
+    // Non-browser context: fall through to the default.
+  }
+  return SHOT_FREEZE_T;
+}
+
+/** Read ?shotAids=NAME from the URL: which aid screenshot mode forces on. */
+function shotAidsFromUrl(): 'overlay' | 'slowmo' | 'telegraph' {
+  try {
+    const aids = new URLSearchParams(window.location.search).get('shotAids');
+    if (aids === 'overlay' || aids === 'slowmo' || aids === 'telegraph') return aids;
+  } catch {
+    // Non-browser context: fall through to the default.
+  }
+  return 'overlay';
+}
+
 /** Boot the shell against the real DOM. Throws loudly if wiring is wrong. */
 export function main(): ReefShell {
   const canvas = document.querySelector<HTMLCanvasElement>('#reef-canvas');
@@ -213,6 +343,24 @@ export function main(): ReefShell {
       shell.restart();
     }
   });
+
+  if (shell.isShotMode) {
+    // Screenshot mode: force the chosen readability aid on and freeze the
+    // pilot at a deterministic simulated time so the manual-check script
+    // captures the same frames every run.
+    const aid = shotAidsFromUrl();
+    shell.setAids({
+      overlay: aid === 'overlay',
+      slowMo: aid === 'slowmo',
+      telegraph: aid !== 'slowmo',
+    });
+    shell.simulate(shell.shotFreeze);
+    // One final render at the frozen state (alpha 0: exactly on a step).
+    shell.renderOnce(0);
+    console.info(`ReefRunner shot mode: frozen at t=${String(shell.shotFreeze)}s, aid=${aid}`);
+    return shell;
+  }
+
   shell.start();
   return shell;
 }

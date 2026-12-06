@@ -11,6 +11,10 @@
  *  - held: ArrowUp / W = swim up, ArrowDown / S = swim down;
  *  - edge: Space / ArrowUp / W / pointer press = jump, Shift / pointer
  *    double-tap-or-second-press = dash;
+ *  - readability aids (never touch the simulation):
+ *      F = toggle the flow-arrow overlay,
+ *      Shift (hold) = slow-mo current reading,
+ *      V = toggle the pre-reroute telegraph;
  *  - pointer: pressing the canvas jumps (and dashes on a second press while
  *    one is already held), so touch/mouse players get the same verbs.
  */
@@ -21,6 +25,16 @@ import type { RunnerInput } from '@reefrunner/core';
 export interface InputTargets {
   window: Window;
   canvas: HTMLCanvasElement;
+}
+
+/** A readability aid the shell can toggle from input events. */
+export interface ReadabilityAids {
+  /** Toggle the full flow-arrow overlay. */
+  toggleFlowOverlay(): void;
+  /** Set slow-mo (hold Shift) on/off. */
+  setSlowMo(active: boolean): void;
+  /** Toggle the pre-reroute telegraph pulse. */
+  toggleTelegraph(): void;
 }
 
 /**
@@ -38,9 +52,12 @@ export class InputMapper {
   private disposed = false;
 
   private readonly targets: InputTargets;
+  /** Optional readability-aid hooks (overlay / slow-mo / telegraph). */
+  private readonly aids: ReadabilityAids | null;
 
-  constructor(targets: InputTargets) {
+  constructor(targets: InputTargets, aids?: ReadabilityAids) {
     this.targets = targets;
+    this.aids = aids ?? null;
     const { window, canvas } = this.targets;
 
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -50,12 +67,16 @@ export class InputMapper {
       this.held.add(key);
       if (key === 'up' || key === 'jump') this.edgeQueue.push('jump');
       if (key === 'dash') this.edgeQueue.push('dash');
+      if (key === 'dash' && this.aids) this.aids.setSlowMo(true);
+      if (key === 'overlay' && this.aids) this.aids.toggleFlowOverlay();
+      if (key === 'telegraph' && this.aids) this.aids.toggleTelegraph();
       // Stop the page scrolling under arrow/space input.
       e.preventDefault();
     };
     const onKeyUp = (e: KeyboardEvent): void => {
       const key = normalizeKey(e.key, e.code);
       if (key !== null) this.held.delete(key);
+      if (key === 'dash' && this.aids) this.aids.setSlowMo(false);
     };
     const onPointerDown = (): void => {
       if (this.pointerDown) {
@@ -131,7 +152,10 @@ export class InputMapper {
  * Normalize a DOM key event to one of the mapper's verbs. Returns null for
  * keys the game does not bind.
  */
-export function normalizeKey(key: string, code: string): 'up' | 'down' | 'jump' | 'dash' | null {
+export function normalizeKey(
+  key: string,
+  code: string,
+): 'up' | 'down' | 'jump' | 'dash' | 'overlay' | 'telegraph' | null {
   switch (key) {
     case 'ArrowUp':
     case 'w':
@@ -145,6 +169,12 @@ export function normalizeKey(key: string, code: string): 'up' | 'down' | 'jump' 
       return 'jump';
     case 'Shift':
       return 'dash';
+    case 'f':
+    case 'F':
+      return 'overlay';
+    case 'v':
+    case 'V':
+      return 'telegraph';
     default:
       break;
   }
@@ -153,5 +183,7 @@ export function normalizeKey(key: string, code: string): 'up' | 'down' | 'jump' 
   if (code === 'KeyS') return 'down';
   if (code === 'Space') return 'jump';
   if (code === 'ShiftLeft' || code === 'ShiftRight') return 'dash';
+  if (code === 'KeyF') return 'overlay';
+  if (code === 'KeyV') return 'telegraph';
   return null;
 }
