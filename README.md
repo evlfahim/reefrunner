@@ -14,7 +14,7 @@ npm run build   # type-check + build core, plugin, web
 npm run lint    # eslint
 ```
 
-## Current status (step 3 of 17)
+## Current status (step 4 of 17)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -26,8 +26,20 @@ npm run lint    # eslint
     - `Vec2` helpers: `vec2, vecAdd, vecSub, vecScale, vecDot, vecLen,
       vecNorm, vecDist, vecLerp, vecRotate, vecFromAngle, vecClamp,
       vecIsFinite`.
-  - Tests: `packages/core/test/math.test.ts` — determinism across 1000
-    draws, identical streams from the same seed, bounds checks, vec2 math.
+  - **Flow field** (`src/flow.ts`):
+    - `FlowField` / `createFlowField(seed, config)` — seeded, deterministic,
+      divergence-free current field: curl of a drifting two-octave value-noise
+      potential plus a layer of drifting rotational eddies (both layers are
+      divergence-free by construction).
+    - `sampleFlow(x, y, t)` — pure sampling: no internal state, so call order
+      never matters; identical results in any order, in Node or browser.
+    - `numericalDivergence(field, x, y, t)` and `flowSpeed(...)` helpers used
+      by tests and later by the sim harness.
+  - Tests: `packages/core/test/math.test.ts` (18) and
+    `packages/core/test/flow.test.ts` (13) — divergence < 1e-6 across 40
+    points × 6 times (plus custom-config, curl-only and eddy-only variants),
+    order-independent sampling, bitwise determinism across twin fields,
+    boundedness over a 3000 s horizon.
 
 ## Controls
 
