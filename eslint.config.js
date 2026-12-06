@@ -1,7 +1,7 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
-export default tseslint.config(
+export default tseslint.defineConfig(
   {
     ignores: [
       '**/dist/**',
@@ -15,9 +15,8 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        project: ['./tsconfig.eslint.json'],
         tsconfigRootDir: import.meta.dirname,
-        allowDefaultProject: ['*.js', '**/test/**/*.ts'],
       },
     },
     rules: {
