@@ -1,0 +1,12 @@
+{
+  "id": "reef-runner",
+  "name": "ReefRunner",
+  "version": "0.1.0",
+  "description": "Endless reef runner driven by a live, divergence-free current field.",
+  "config": {
+    "seed": { "type": "string", "default": "reef-1" },
+    "flowStrength": { "type": "number", "default": 1.0 },
+    "siltRate": { "type": "number", "default": 1.0 },
+    "difficulty": { "type": "number", "default": 1.0 }
+  }
+}
