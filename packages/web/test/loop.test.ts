@@ -37,7 +37,7 @@ describe('GameLoop', () => {
     loop.advance(0.5 + FIXED_DT / 2); // 30 steps, half a step left over
     expect(alphas).toHaveLength(1);
     expect(alphas[0]).toBeCloseTo(0.5, 9);
-    loop.advance(FIXED_DT); // exactly one more step, alpha ~ 0
+    loop.advance(FIXED_DT / 2); // completes the half step: lands on a boundary, alpha ~ 0
     expect(alphas).toHaveLength(2);
     expect(alphas[1] ?? -1).toBeCloseTo(0, 9);
   });
