@@ -6,6 +6,8 @@
  * seeded RNG, flow field, silt/door mechanics and the ReefWorld class.
  */
 
+export * from './math.js';
+
 export const CORE_VERSION = '0.1.0';
 
 /** Fixed simulation timestep (seconds) used by every world step. */
