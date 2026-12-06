@@ -14,7 +14,7 @@ npm run build   # type-check + build core, plugin, web
 npm run lint    # eslint
 ```
 
-## Current status (step 7 of 17)
+## Current status (step 8 of 17)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -78,6 +78,19 @@ npm run lint    # eslint
     - `generateCoral(seed, config)` — seeded pillar reef; same seed, same
       coral. `snapshot()/restore()` for the step-8 replay recorder; any
       non-finite state throws loudly instead of propagating NaN.
+   - **Replay recorder** (`src/replay.ts`):
+     - `ReplayRecorder(seed, {flowConfig, runnerConfig, coralConfig})` —
+       builds the world from the seed and logs every fixed-timestep input
+       (`step(input)` / `stepSeconds(seconds, inputFor)`), normalised to a
+       stable boolean shape so the recorded JSON is byte-stable.
+     - `recording()` / `toJSON()` — the shareable replay: seed + configs +
+       timestamped input log, pure data, replayable offline.
+     - `replay(recording, expectedHash)` — rebuilds the world from the
+       recording's own seed/configs, replays every logged input, and
+       compares the final snapshot hash. Mismatches are reported (never
+       thrown); structurally invalid recordings throw loudly.
+     - `snapshotHash(snap)` — FNV-1a fingerprint of a runner snapshot;
+       `parseReplay(json)` round-trips the string form.
   - Tests: `packages/core/test/math.test.ts` (18),
     `packages/core/test/flow.test.ts` (13),
     `packages/core/test/silt.test.ts` (11) — hidden at t=0, revealed after a
@@ -95,7 +108,14 @@ npm run lint    # eslint
     determinism, snapshot/restore round-trip, loud validation, and the
     headline invariant: a no-input runner over 20 seeds never produces NaN
     and always terminates or survives a 60 s horizon (plus a calm-water
-    survival check).
+    survival check);
+    `packages/core/test/replay.test.ts` (10) — the headline replay test:
+    recording a 30 s scripted run and replaying it reproduces the final
+    snapshot hash exactly (also through a JSON round-trip), tampered input
+    logs and swapped seeds fail verification with mismatched hashes, empty
+    and mid-run-death replays verify, custom configs replay faithfully,
+    invalid recordings throw loudly, and the recorder's world matches a
+    hand-built world from the same seed.
 
 ## Controls
 

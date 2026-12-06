@@ -11,6 +11,7 @@ export * from './flow.js';
 export * from './silt.js';
 export * from './corridor.js';
 export * from './runner.js';
+export * from './replay.js';
 
 export const CORE_VERSION = '0.1.0';
 
