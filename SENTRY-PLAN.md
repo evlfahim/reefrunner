@@ -36,7 +36,7 @@ The game is split so the mechanic is host-agnostic. `packages/core` exports pure
 - [x] 3. Implement seeded math in core: mulberry32 RNG, vec2 helpers, hash-to-seed from a string; unit-test determinism across 1000 draws and identical results in two worlds built from the same seed.
 - [x] 4. Implement the flow field: `sampleFlow(x, y, t)` from curl noise plus a drifting eddy layer; test that numerically computed divergence stays under epsilon and that sampling is order-independent.
 - [x] 5. Implement the silt/visibility field: silt density advected and scoured by flow, `isDoorRevealed(door, silt)`; test that a door hidden at t=0 becomes revealed after N simulated seconds under a known seed.
-- [ ] 6. Implement the corridor graph and rerouting rules (doors as edges, branch open/close on scour); test with BFS that every generated seed keeps at least one reachable exit path at all sampled times.
+- [x] 6. Implement the corridor graph and rerouting rules (doors as edges, branch open/close on scour); test with BFS that every generated seed keeps at least one reachable exit path at all sampled times.
 - [ ] 7. Implement runner physics: advection from the flow field, drag, jump/dash, coral collision, Surge meter gain/loss; test that a no-input runner never produces NaN and always terminates or survives a fixed horizon.
 - [ ] 8. Implement the deterministic replay recorder (seed + timestamped input log) and a `replay()` verifier; test that recording then replaying a 30s run reproduces the final snapshot hash exactly.
 - [ ] 9. Implement the level generator with a difficulty curve and export it as JSON; add a `npm run gen -- --seed 7` script and golden-file test the output so generator changes are visible in diffs.
