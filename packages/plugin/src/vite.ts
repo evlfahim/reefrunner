@@ -23,7 +23,10 @@
  * stays zero-runtime-dependency apart from `@reefrunner/core`.
  */
 
-import type { Plugin, PluginOption, ViteDevServer, Connect } from 'vite';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Plugin, PluginOption, ViteDevServer } from 'vite';
 
 /** Options for `reefRunnerPlugin()`. */
 export interface ReefRunnerViteOptions {
@@ -81,12 +84,6 @@ if (!canvas) {
 `;
 }
 
-/** Minimal middleware shape (structurally compatible with Vite's Connect). */
-type Middleware = (req: { url?: string }, res: {
-  setHeader(name: string, value: string): void;
-  end(body: string): void;
-}) => void;
-
 /**
  * Create the ReefRunner Vite plugin.
  *
@@ -121,11 +118,6 @@ export function reefRunnerPlugin(options: ReefRunnerViteOptions = {}): Plugin {
     .replaceAll('__REEF_SILT__', String(siltRate))
     .replaceAll('__REEF_DIFFICULTY__', String(difficulty));
 
-  // The plugin bundle is served from the package's own dist directory.
-  // We resolve it lazily inside configureServer so the module can be
-  // imported in environments without the built bundle present.
-  const pluginBundlePath = `${basePath}/plugin.js`;
-
   return {
     name: 'reef-runner',
 
@@ -150,10 +142,10 @@ export function reefRunnerPlugin(options: ReefRunnerViteOptions = {}): Plugin {
     },
 
     configureServer(server: ViteDevServer) {
-      const middlewares = server.middlewares as unknown as Connect.Server;
+      const middlewares = server.middlewares;
 
       const send = (
-        req: { url?: string },
+        req: { url?: string | undefined },
         res: { setHeader(name: string, value: string): void; end(body: string): void },
         body: string,
         type: string,
@@ -174,9 +166,6 @@ export function reefRunnerPlugin(options: ReefRunnerViteOptions = {}): Plugin {
           // The plugin bundle lives in this package's dist directory.
           // Resolve it relative to this module's own location.
           try {
-            const { readFileSync } = require('node:fs') as typeof import('node:fs');
-            const { fileURLToPath } = require('node:url') as typeof import('node:url');
-            const { dirname, join } = require('node:path') as typeof import('node:path');
             const here = dirname(fileURLToPath(import.meta.url));
             const bundle = readFileSync(join(here, 'index.js'), 'utf-8');
             send(req, res, bundle, 'text/javascript; charset=utf-8');
