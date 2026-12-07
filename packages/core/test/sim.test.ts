@@ -135,6 +135,56 @@ describe('silt↔flow coupling: doors reveal', () => {
   });
 });
 
+describe('mechanic is alive: end-to-end integration over 20 generated seeds', () => {
+  /**
+   * Step 26: the anti-mask test. Isolated unit tests can each pass while the
+   * field is dead in practice (doors never scour, reroutes never fire, Surge
+   * never builds). This block runs the full harness over 20 generated seeds
+   * and asserts the mechanic is observably alive end-to-end:
+   *  - every seed reveals at least one hidden door,
+   *  - every seed triggers at least one reroute (door close event),
+   *  - Surge uptime is non-trivial across the seed population (median and
+   *    mean both well above zero — individual seeds may die early, which
+   *    zeroes their remaining uptime, so the population statistics are the
+   *    liveness signal),
+   *  - every run is invariant-clean.
+   */
+  it('doors revealed, reroutes occurred and Surge uptime is non-trivial', () => {
+    const surgeUptimes: number[] = [];
+    for (const seed of SEEDS) {
+      const m = runSim(seed, { seconds: 60 });
+      expect(m.violations, `seed ${seed} had violations`).toEqual([]);
+      expect(m.doorsFound, `seed ${seed} revealed no doors in 60s`).toBeGreaterThan(0);
+      expect(m.reroutes, `seed ${seed} triggered no reroutes in 60s`).toBeGreaterThan(0);
+      surgeUptimes.push(m.surgeUptime);
+    }
+
+    const sorted = [...surgeUptimes].sort((a, b) => a - b);
+    const lo = sorted[9];
+    const hi = sorted[10];
+    if (lo === undefined || hi === undefined) throw new Error('expected 20 surge uptimes');
+    const median = (lo + hi) / 2;
+    const mean = surgeUptimes.reduce((s, v) => s + v, 0) / surgeUptimes.length;
+    expect(median, `median surge uptime ${String(median)} is trivially low`).toBeGreaterThanOrEqual(0.25);
+    expect(mean, `mean surge uptime ${String(mean)} is trivially low`).toBeGreaterThanOrEqual(0.25);
+  });
+
+  it('the liveness signal is strong, not marginal', () => {
+    // A dead field would show doorsFound near zero and reroutes at zero;
+    // assert the population is comfortably above the floor so a regression
+    // that halves the mechanic still fails this test.
+    let totalDoors = 0;
+    let totalReroutes = 0;
+    for (const seed of SEEDS) {
+      const m = runSim(seed, { seconds: 60 });
+      totalDoors += m.doorsFound;
+      totalReroutes += m.reroutes;
+    }
+    expect(totalDoors).toBeGreaterThanOrEqual(20 * 5);
+    expect(totalReroutes).toBeGreaterThanOrEqual(20 * 3);
+  });
+});
+
 describe('the 60-second headline run', () => {
   it('npm run sim -- --seed 7 --seconds 60 stays clean and terminates', () => {
     const m = runSim('7', { seconds: 60 });
