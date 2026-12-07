@@ -196,7 +196,17 @@ describe('built bundle (dist/index.js)', () => {
     };
     expect(parsed.steps).toBe(120);
     expect(parsed.finite).toBe(true);
-    expect(parsed.t).toBeCloseTo(120 * FIXED_DT, 6);
+    // The live current can shove the runner into coral, ending the run
+    // early (deaths are legitimate gameplay — see sim.test.ts, where t
+    // freezes at the moment of death). So t must be finite and within the
+    // horizon; it equals the full horizon exactly when the runner survived.
+    expect(Number.isFinite(parsed.t)).toBe(true);
+    expect(parsed.t).toBeLessThanOrEqual(120 * FIXED_DT + 1e-9);
+    if (parsed.alive) {
+      expect(parsed.t).toBeCloseTo(120 * FIXED_DT, 6);
+    } else {
+      expect(parsed.t).toBeLessThan(120 * FIXED_DT);
+    }
   });
 
   it('the built bundle exposes the same API shape as the source module', () => {

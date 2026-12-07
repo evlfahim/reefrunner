@@ -65,6 +65,13 @@ interface Eddy {
 }
 
 /**
+ * Rescales the raw central-difference curl of the quintic value noise to
+ * O(1) before the noiseScale normalization, so `flowStrength` is a direct
+ * speed multiplier in world units/s (see sampleCurlNoise).
+ */
+const CURL_GAIN = 12;
+
+/**
  * A seeded, deterministic, divergence-free current field.
  * Build one with `createFlowField(seed, config)` and sample it with
  * `field.sampleFlow(x, y, t)`.
@@ -95,9 +102,12 @@ export class FlowField {
   sampleFlow(x: number, y: number, t: number): Vec2 {
     const curl = this.sampleCurlNoise(x, y, t);
     const eddies = this.sampleEddies(x, y, t);
+    // flowStrength scales BOTH layers: it is the field's overall speed
+    // multiplier, so the sweep CLI's flowStrength axis and the level's
+    // difficulty ramp move the whole current, not just the noise layer.
     const out = vec2(
-      curl.x * this.config.flowStrength + eddies.x,
-      curl.y * this.config.flowStrength + eddies.y,
+      (curl.x + eddies.x) * this.config.flowStrength,
+      (curl.y + eddies.y) * this.config.flowStrength,
     );
     if (!vecIsFinite(out)) {
       throw new Error('sampleFlow produced a non-finite vector');
@@ -140,10 +150,18 @@ export class FlowField {
    * `flowStrength` is a direct speed multiplier (world units/s) — the
    * field stays alive at the level's default `flowStrength` (~0.85)
    * instead of collapsing to ~0.003 u/s.
+   *
+   * The raw central-difference curl of quintic value noise is O(0.01) in
+   * lattice units (the quintic fade flattens the lattice edges), so a bare
+   * 1/noiseScale gain would still leave the corridor nearly dead. The
+   * CURL_GAIN constant rescales the raw curl to O(1) before the
+   * noiseScale normalization, so `flowStrength` is a true speed in
+   * world units/s: at the level's default 0.7-1.8 the median corridor
+   * current is ~4-11 u/s and peaks stay far under the sim's 250 u/s bound.
    */
   private sampleCurlNoise(x: number, y: number, t: number): Vec2 {
     const h = 1e-3;
-    const invScale = 1 / this.config.noiseScale;
+    const invScale = CURL_GAIN / this.config.noiseScale;
     const dPsiDy = (this.potential(x, y + h, t) - this.potential(x, y - h, t)) / (2 * h);
     const dPsiDx = (this.potential(x + h, y, t) - this.potential(x - h, y, t)) / (2 * h);
     return vec2(dPsiDy * invScale, -dPsiDx * invScale);

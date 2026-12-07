@@ -7,6 +7,7 @@ import {
   FIXED_DT,
 } from '../src/index.js';
 import type { SiltDoor } from '../src/index.js';
+import type { FlowField } from '../src/index.js';
 
 /**
  * Find the first simulated second (at FIXED_DT resolution) at which a door
@@ -18,7 +19,11 @@ function secondsUntilRevealed(
   door: SiltDoor,
   horizonSeconds = 120,
 ): number {
-  const flow = createFlowField(seed);
+  return revealTime(createFlowField(seed), door, horizonSeconds);
+}
+
+/** Same as `secondsUntilRevealed` but takes a pre-built flow field. */
+function revealTime(flow: FlowField, door: SiltDoor, horizonSeconds: number): number {
   const field = createSiltField(flow, [door], { initialDensity: 1 });
   const steps = Math.round(horizonSeconds / FIXED_DT);
   for (let i = 0; i < steps; i++) {
@@ -46,13 +51,17 @@ describe('silt field', () => {
 
   it('reveals a hidden door after N simulated seconds under a known seed', () => {
     // Known seed + known door: measure the reveal time, then assert the
-    // door is hidden at t=0 and revealed after that many seconds.
+    // door is hidden at t=0 and revealed after that many seconds. With the
+    // rescaled (step 24) flow field the water at this door is fast, so the
+    // door scours open in ~2 seconds — the "reveals in seconds" behaviour
+    // the plan asks for.
     const seed = 'reef-silt';
     const door: SiltDoor = { id: 'coral-gate', x: 300, y: -500 };
     const revealT = secondsUntilRevealed(seed, door, 120);
     expect(revealT).toBeLessThan(120); // it does reveal under this seed
     expect(Number.isFinite(revealT)).toBe(true);
-    expect(revealT).toBeCloseTo(9.7, 1); // known reveal time for this seed
+    expect(revealT).toBeLessThan(5); // fast water: reveals in seconds
+    expect(revealT).toBeGreaterThan(0); // not instantly: silt takes time
 
     const flow = createFlowField(seed);
     const field = createSiltField(flow, [door]);
@@ -64,8 +73,6 @@ describe('silt field', () => {
     }
     expect(field.isDoorRevealed(door)).toBe(true);
     expect(field.densityAt(door)).toBeLessThan(0.35);
-    // And it revealed strictly after some simulated time, not instantly.
-    expect(revealT).toBeGreaterThan(0);
   });
 
   it('is deterministic: two identically-seeded fields agree bitwise', () => {
@@ -91,15 +98,26 @@ describe('silt field', () => {
   });
 
   it('different seeds produce different silt histories', () => {
+    // With the rescaled flow field, fast water fully scours a door to 0
+    // within seconds, so compare the histories at a short horizon where
+    // the densities are still mid-scour (and thus seed-dependent).
     const door: SiltDoor = { id: 'x', x: 100, y: 100 };
     const a = createSiltField(createFlowField('seed-A'), [door]);
     const b = createSiltField(createFlowField('seed-B'), [door]);
-    for (let i = 0; i < 60 * 20; i++) {
+    for (let i = 0; i < 60 * 2; i++) {
       const t = (i + 1) * FIXED_DT;
       a.step(FIXED_DT, t);
       b.step(FIXED_DT, t);
     }
     expect(a.densityAt(door)).not.toBe(b.densityAt(door));
+    // And over a long horizon both eventually reveal (the field is alive).
+    for (let i = 60 * 2; i < 60 * 20; i++) {
+      const t = (i + 1) * FIXED_DT;
+      a.step(FIXED_DT, t);
+      b.step(FIXED_DT, t);
+    }
+    expect(a.isDoorRevealed(door)).toBe(true);
+    expect(b.isDoorRevealed(door)).toBe(true);
   });
 
   it('density stays within [0, maxDensity] over a long horizon', () => {
@@ -135,10 +153,20 @@ describe('silt field', () => {
   });
 
   it('stronger flow scours faster than weak flow', () => {
+    // flowStrength scales the whole field, so the strong field reveals the
+    // door strictly sooner than the weak one (same seed, same door).
     const door: SiltDoor = { id: 'd', x: 60, y: -30 };
-    const weak = createSiltField(createFlowField('same', { flowStrength: 0.5 }), [door]);
-    const strong = createSiltField(createFlowField('same', { flowStrength: 4 }), [door]);
-    for (let i = 0; i < 60 * 10; i++) {
+    const weakFlow = createFlowField('same', { flowStrength: 0.5 });
+    const strongFlow = createFlowField('same', { flowStrength: 4 });
+    const weakT = revealTime(weakFlow, door, 120);
+    const strongT = revealTime(strongFlow, door, 120);
+    expect(weakT).toBeLessThan(120); // both reveal within the horizon
+    expect(strongT).toBeLessThan(120);
+    expect(strongT).toBeLessThan(weakT);
+    // And at a fixed short horizon the strong field is further scoured.
+    const weak = createSiltField(weakFlow, [door]);
+    const strong = createSiltField(strongFlow, [door]);
+    for (let i = 0; i < 60; i++) {
       const t = (i + 1) * FIXED_DT;
       weak.step(FIXED_DT, t);
       strong.step(FIXED_DT, t);
