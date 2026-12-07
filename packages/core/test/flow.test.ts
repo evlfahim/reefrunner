@@ -217,8 +217,9 @@ describe('FlowField: alive inside the playable band (step 24)', () => {
     const CRUISE_SPEED = 120;
     const THRESHOLD = 0.05 * CRUISE_SPEED; // 6 u/s
     for (const seed of ['reef', '7', 'alpha', 'beta', 'gamma']) {
-      // Level flowStrengths span 0.7-1.8 (level.ts difficulty knots).
-      for (const flowStrength of [0.7, 1.0, 1.8]) {
+      // Level flowStrengths span 0.9-1.5 (level.ts difficulty knots,
+      // step-27 sweep-tuned).
+      for (const flowStrength of [0.9, 1.2, 1.5]) {
         const field = createFlowField(seed, { flowStrength });
         const med = median(corridorSpeeds(field));
         expect(

@@ -5,28 +5,28 @@
   "curve": [
     {
       "distance": 0,
-      "flowStrength": 0.7,
+      "flowStrength": 0.9,
       "scourRate": 0.03,
       "coralSpacing": 260,
       "doorSpacing": 640
     },
     {
       "distance": 2500,
-      "flowStrength": 1,
+      "flowStrength": 1.2,
       "scourRate": 0.02,
       "coralSpacing": 190,
       "doorSpacing": 480
     },
     {
       "distance": 6000,
-      "flowStrength": 1.4,
+      "flowStrength": 1.35,
       "scourRate": 0.012,
       "coralSpacing": 140,
       "doorSpacing": 360
     },
     {
       "distance": 12000,
-      "flowStrength": 1.8,
+      "flowStrength": 1.5,
       "scourRate": 0.008,
       "coralSpacing": 110,
       "doorSpacing": 280
@@ -433,7 +433,7 @@
     "scourRate": 0.02496
   },
   "flow": {
-    "flowStrength": 0.8512
+    "flowStrength": 1.0512
   },
   "length": 2940
 }

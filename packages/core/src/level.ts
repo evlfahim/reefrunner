@@ -90,12 +90,23 @@ export interface LevelJSON {
   length: number;
 }
 
-/** Default difficulty curve: gentle start, ramping to a hard late reef. */
+/**
+ * Default difficulty curve: gentle start, ramping to a hard late reef.
+ *
+ * Tuned by the step-27 balance sweep (flowStrength x siltRate x doorSpacing,
+ * 60s runs on seeds 7 and reef): flowStrength is the dominant liveness knob —
+ * 0.8 leaves the current too weak to scour doors reliably (surge uptime
+ * ~0.02-0.28), 1.6 shoves the runner off line (deaths, uptime ~0.19), while
+ * 1.2 is the sweet spot (no deaths, surge uptime 0.68-0.81). The curve is
+ * therefore centred on 1.2: 0.9 early, 1.2 mid, 1.5 late. scourRate and
+ * doorSpacing were flat across the swept ranges (0.02-0.06, 300-600), so
+ * they keep their original ramp shapes.
+ */
 export const DEFAULT_CURVE: DifficultyKnot[] = [
-  { distance: 0, flowStrength: 0.7, scourRate: 0.03, coralSpacing: 260, doorSpacing: 640 },
-  { distance: 2500, flowStrength: 1.0, scourRate: 0.02, coralSpacing: 190, doorSpacing: 480 },
-  { distance: 6000, flowStrength: 1.4, scourRate: 0.012, coralSpacing: 140, doorSpacing: 360 },
-  { distance: 12000, flowStrength: 1.8, scourRate: 0.008, coralSpacing: 110, doorSpacing: 280 },
+  { distance: 0, flowStrength: 0.9, scourRate: 0.03, coralSpacing: 260, doorSpacing: 640 },
+  { distance: 2500, flowStrength: 1.2, scourRate: 0.02, coralSpacing: 190, doorSpacing: 480 },
+  { distance: 6000, flowStrength: 1.35, scourRate: 0.012, coralSpacing: 140, doorSpacing: 360 },
+  { distance: 12000, flowStrength: 1.5, scourRate: 0.008, coralSpacing: 110, doorSpacing: 280 },
 ];
 
 /** Validate and sort a curve; throws loudly on nonsense. */

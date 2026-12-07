@@ -156,8 +156,9 @@ export class FlowField {
    * 1/noiseScale gain would still leave the corridor nearly dead. The
    * CURL_GAIN constant rescales the raw curl to O(1) before the
    * noiseScale normalization, so `flowStrength` is a true speed in
-   * world units/s: at the level's default 0.7-1.8 the median corridor
-   * current is ~4-11 u/s and peaks stay far under the sim's 250 u/s bound.
+   * world units/s: at the level's default 0.9-1.5 (step-27 sweep-tuned)
+   * the median corridor current is ~4-11 u/s and peaks stay far under
+   * the sim's 250 u/s bound.
    */
   private sampleCurlNoise(x: number, y: number, t: number): Vec2 {
     const h = 1e-3;

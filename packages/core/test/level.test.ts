@@ -108,7 +108,7 @@ describe('difficulty curve', () => {
     expect(sampleDifficulty(DEFAULT_CURVE, -100)).toEqual(DEFAULT_CURVE[0]);
     expect(sampleDifficulty(DEFAULT_CURVE, 99999)).toEqual(DEFAULT_CURVE[DEFAULT_CURVE.length - 1]);
     const mid = sampleDifficulty(DEFAULT_CURVE, 1250);
-    expect(mid.flowStrength).toBeCloseTo(0.85, 10);
+    expect(mid.flowStrength).toBeCloseTo(1.05, 10);
     expect(mid.scourRate).toBeCloseTo(0.025, 10);
     expect(mid.coralSpacing).toBeCloseTo(225, 10);
     expect(mid.doorSpacing).toBeCloseTo(560, 10);

@@ -88,6 +88,31 @@ run is reproducible from a ~200-char string: the replay recorder
 (`replay.ts`) logs timestamped inputs, and `replay()` re-runs them and
 compares the final snapshot hash.
 
+### Mechanic liveness (sweep-tuned, verifiable)
+
+The default difficulty curve was tuned by the balance sweep
+(`npm run sweep -- --flow 0.8,1.2,1.6 --silt 0.02,0.04,0.06 --doors
+300,450,600 --seeds 7,reef --seconds 60`): `flowStrength` is the dominant
+liveness knob — 0.8 leaves the current too weak to scour doors reliably
+(surge uptime 0.02–0.28), 1.6 shoves the runner off line (deaths, uptime
+~0.19), while **1.2 is the sweet spot** (no deaths, surge uptime
+0.68–0.81). `siltRate` and `doorSpacing` were flat across the swept ranges,
+so the curve keeps its original ramp shapes and is now centred on 1.2
+(0.9 early → 1.2 mid → 1.5 late).
+
+With those defaults, 60-second headless runs report:
+
+| seed  | doors found | reroutes | deaths | surge uptime | max flow speed |
+|-------|-------------|----------|--------|--------------|----------------|
+| `7`   | 8           | 6        | 0      | 92.6%        | 26.0 u/s       |
+| `reef`| 14          | 12       | 0      | 73.7%        | 41.6 u/s       |
+
+Across the 20 `sim-*` seeds (the step-26 integration test population):
+260 doors found, 220 reroutes, median surge uptime ≈ 0.33, mean ≈ 0.40 —
+all invariant-clean. Reproduce with `npm run sim -- --seed 7 --seconds 60`
+or `npm test` (the liveness thresholds are asserted in
+`packages/core/test/sim.test.ts`).
+
 ## Architecture
 
 ```
