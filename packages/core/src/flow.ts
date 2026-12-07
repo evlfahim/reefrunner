@@ -19,7 +19,13 @@ import type { Vec2 } from './math.js';
 
 /** Tunable knobs for a flow field. All optional; sensible reef defaults. */
 export interface FlowConfig {
-  /** Multiplier applied to the curl-noise layer. Default 1. */
+  /**
+   * Multiplier applied to the curl-noise layer, interpreted as a target
+   * peak speed in world units/s: the raw curl (which is O(1) in potential
+   * units) is normalized by `noiseScale` so `flowStrength` means "how fast
+   * the water actually moves", independent of the noise frequency.
+   * Default 1.
+   */
   flowStrength?: number;
   /** Spatial frequency of the base noise octave (per world unit). Default 0.004. */
   noiseScale?: number;
@@ -127,12 +133,20 @@ export class FlowField {
    * Curl of the potential via central differences: v = (dPsi/dy, -dPsi/dx).
    * Central differences in x and y commute exactly, so the discrete
    * divergence of this layer is zero up to floating-point rounding.
+   *
+   * The raw curl is divided by `noiseScale`: the potential is O(1) in
+   * lattice units, so dPsi/dx scales with the noise frequency. Normalizing
+   * by it makes the layer's speed independent of `noiseScale`, so
+   * `flowStrength` is a direct speed multiplier (world units/s) — the
+   * field stays alive at the level's default `flowStrength` (~0.85)
+   * instead of collapsing to ~0.003 u/s.
    */
   private sampleCurlNoise(x: number, y: number, t: number): Vec2 {
     const h = 1e-3;
+    const invScale = 1 / this.config.noiseScale;
     const dPsiDy = (this.potential(x, y + h, t) - this.potential(x, y - h, t)) / (2 * h);
     const dPsiDx = (this.potential(x + h, y, t) - this.potential(x - h, y, t)) / (2 * h);
-    return vec2(dPsiDy, -dPsiDx);
+    return vec2(dPsiDy * invScale, -dPsiDx * invScale);
   }
 
   /**
@@ -161,20 +175,28 @@ export class FlowField {
     return vec2(vx, vy);
   }
 
-  /** Deterministically place the eddies from the seed. */
+  /**
+   * Deterministically place the eddies from the seed.
+   *
+   * Eddies live inside the playable band (y in [-250, 250]) so the current
+   * actually reaches the runner's corridor, and drift horizontally only
+   * (vy = 0): a purely horizontal drift keeps every eddy centre inside the
+   * band forever, so the water stays alive along the whole path instead of
+   * wandering off to y ~ -800 within seconds.
+   */
   private buildEddies(): Eddy[] {
     const eddies: Eddy[] = [];
     const { eddyCount, eddyDriftSpeed } = this.config;
     for (let i = 0; i < eddyCount; i++) {
       // Per-eddy sub-seed so adding/removing eddies doesn't reshuffle the rest.
       const sub = (this.seed ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0;
-      const angle = ((sub % 360) / 360) * Math.PI * 2;
       const speed = eddyDriftSpeed * (0.5 + ((sub >>> 8) % 100) / 100);
       eddies.push({
         x0: ((sub >>> 16) % 2000) - 1000,
-        y0: ((sub >>> 24) % 2000) - 1000,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
+        // Playable band: y in [-250, 250], deterministic from the seed.
+        y0: (((sub >>> 24) % 500) - 250) * 0.5,
+        vx: speed,
+        vy: 0,
         strength: i % 2 === 0 ? 1 : -1,
       });
     }
