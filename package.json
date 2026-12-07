@@ -13,6 +13,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "build": "npm run build -w @reefrunner/core && npm run build -w @reefrunner/plugin && npm run build -w @reefrunner/web",
+    "build:plugin": "npm run build:plugin -w packages/plugin",
     "gen": "npm run gen -w @reefrunner/core --",
     "sim": "npm run sim -w @reefrunner/core --",
     "sweep": "npm run sweep -w @reefrunner/core --",

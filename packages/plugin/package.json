@@ -18,7 +18,8 @@
     "./manifest.json": "./manifest.json"
   },
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b",
+    "build:plugin": "tsc -b"
   },
   "dependencies": {
     "@reefrunner/core": "0.1.0"
