@@ -135,9 +135,15 @@ describe('input key normalization', () => {
     expect(normalizeKey('ä', 'KeyS')).toBe('down');
   });
 
+  it('maps readability-aid keys', () => {
+    expect(normalizeKey('f', 'KeyF')).toBe('overlay');
+    expect(normalizeKey('F', 'KeyF')).toBe('overlay');
+    expect(normalizeKey('v', 'KeyV')).toBe('telegraph');
+    expect(normalizeKey('V', 'KeyV')).toBe('telegraph');
+  });
+
   it('returns null for unbound keys', () => {
     expect(normalizeKey('x', 'KeyX')).toBeNull();
     expect(normalizeKey('Enter', 'Enter')).toBeNull();
-    expect(normalizeKey('F', 'KeyF')).toBeNull();
   });
 });

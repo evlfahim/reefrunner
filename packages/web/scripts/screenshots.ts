@@ -66,25 +66,27 @@ function serveDist(port: number): { url: string; close: () => void } {
     '.json': 'application/json',
     '.svg': 'image/svg+xml',
   };
-  const server = createServer(async (req, res) => {
-    try {
-      // Strip the query string FIRST: `/?shot=1` must map to index.html,
-      // not to the dist directory itself.
-      const raw = req.url ?? '/';
-      const qmark = raw.indexOf('?');
-      const pathPart = qmark === -1 ? raw : raw.slice(0, qmark);
-      const clean = pathPart === '/' || pathPart === '' ? 'index.html' : pathPart.replace(/^\//, '');
-      const file = join(distDir, clean);
-      if (!file.startsWith(distDir)) {
-        res.writeHead(403).end();
-        return;
+  const server = createServer((req, res) => {
+    void (async () => {
+      try {
+        // Strip the query string FIRST: `/?shot=1` must map to index.html,
+        // not to the dist directory itself.
+        const raw = req.url ?? '/';
+        const qmark = raw.indexOf('?');
+        const pathPart = qmark === -1 ? raw : raw.slice(0, qmark);
+        const clean = pathPart === '/' || pathPart === '' ? 'index.html' : pathPart.replace(/^\//, '');
+        const file = join(distDir, clean);
+        if (!file.startsWith(distDir)) {
+          res.writeHead(403).end();
+          return;
+        }
+        const body = await readFile(file);
+        const ext = clean.slice(clean.lastIndexOf('.'));
+        res.writeHead(200, { 'Content-Type': types[ext] ?? 'application/octet-stream' }).end(body);
+      } catch {
+        res.writeHead(404).end('not found');
       }
-      const body = await readFile(file);
-      const ext = clean.slice(clean.lastIndexOf('.'));
-      res.writeHead(200, { 'Content-Type': types[ext] ?? 'application/octet-stream' }).end(body);
-    } catch {
-      res.writeHead(404).end('not found');
-    }
+    })();
   });
   server.listen(port, '127.0.0.1');
   return {

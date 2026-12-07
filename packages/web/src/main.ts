@@ -36,7 +36,6 @@ import {
 import type { LevelJSON, RunnerInput, SimWorld, Vec2 } from '@reefrunner/core';
 import { GameLoop } from './loop.js';
 import { InputMapper } from './input.js';
-import type { ReadabilityAids } from './input.js';
 import { ReefRenderer } from './render.js';
 
 /** Seed for the shell run (overridable with ?seed=NAME in the URL). */
@@ -210,6 +209,32 @@ export class ReefShell {
     if (aids.telegraph !== undefined) this.telegraphOn = aids.telegraph;
   }
 
+  /**
+   * Inject silt densities into the telegraph band for screenshot mode.
+   * This forces the first few non-permanent doors to have densities just
+   * above the reveal threshold, so the telegraph pulse is visible.
+   */
+  injectTelegraphState(): void {
+    const revealThreshold = this.worldRef.silt.config.revealThreshold;
+    const telegraphBand = 0.12;
+    // Target density: just inside the telegraph band (above reveal threshold)
+    const targetDensity = revealThreshold + telegraphBand * 0.5;
+    
+    // Inject into the first 3 non-permanent doors
+    let injected = 0;
+    for (const door of this.worldRef.level.doors) {
+      if (door.alwaysOpen) continue;
+      if (injected >= 3) break;
+      
+      // Directly set the density in the silt field
+      const densities = this.worldRef.silt['densities'] as Map<string, number>;
+      densities.set(door.id, targetDensity);
+      injected++;
+    }
+    
+    console.info(`ReefRunner: injected telegraph state into ${String(injected)} doors (density=${targetDensity.toFixed(3)})`);
+  }
+
   /** True when the shell is in screenshot (frozen) mode. */
   get isShotMode(): boolean {
     return this.shotMode;
@@ -355,6 +380,14 @@ export function main(): ReefShell {
       telegraph: aid !== 'slowmo',
     });
     shell.simulate(shell.shotFreeze);
+    
+    // For telegraph screenshots, inject synthetic silt densities so the
+    // telegraph pulse is actually visible (the natural scour rate is too
+    // slow to reach the telegraph band in reasonable time).
+    if (aid === 'telegraph') {
+      shell.injectTelegraphState();
+    }
+    
     // One final render at the frozen state (alpha 0: exactly on a step).
     shell.renderOnce(0);
     console.info(`ReefRunner shot mode: frozen at t=${String(shell.shotFreeze)}s, aid=${aid}`);
