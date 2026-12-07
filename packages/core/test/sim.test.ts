@@ -125,6 +125,16 @@ describe('formatSimReport', () => {
   });
 });
 
+describe('silt↔flow coupling: doors reveal', () => {
+  it('doors found > 0 for the default seeds over 60s', () => {
+    for (const seed of ['7', 'reef', 'sim-0', 'sim-1', 'sim-2']) {
+      const m = runSim(seed, { seconds: 60 });
+      expect(m.doorsFound, `seed ${seed} found no doors in 60s`).toBeGreaterThan(0);
+      expect(m.violations, `seed ${seed} had violations`).toEqual([]);
+    }
+  });
+});
+
 describe('the 60-second headline run', () => {
   it('npm run sim -- --seed 7 --seconds 60 stays clean and terminates', () => {
     const m = runSim('7', { seconds: 60 });
