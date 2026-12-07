@@ -28,6 +28,7 @@
 
 import type { Vec2 } from '@reefrunner/core';
 import type { SimWorld } from '@reefrunner/core';
+import { ParticleLayer, ShimmerBursts } from './particles.js';
 
 /** What the renderer needs each frame. */
 export interface RenderFrame {
@@ -47,6 +48,11 @@ export interface RenderFrame {
   slowMo?: boolean;
   /** Draw the pre-reroute telegraph pulses (V toggle). */
   telegraph?: boolean;
+  /**
+   * Screen-shake magnitude in screen pixels (reroute cue). The renderer
+   * decays it internally; the shell sets it when a corridor event fires.
+   */
+  shake?: number;
 }
 
 /** Renderer options. */
@@ -60,6 +66,8 @@ export interface RendererOptions {
    * door telegraphs an imminent reroute. Default 0.12.
    */
   telegraphBand?: number;
+  /** Seed for the deterministic particle spawn. Default 'reef'. */
+  particleSeed?: string;
 }
 
 /** Resolved renderer options. */
@@ -67,6 +75,7 @@ export interface ResolvedRendererOptions {
   zoom: number;
   lookahead: number;
   telegraphBand: number;
+  particleSeed: string;
 }
 
 /**
@@ -79,6 +88,15 @@ export class ReefRenderer {
   private width = 0;
   private height = 0;
 
+  /** Ambient drifting motes (zero-asset particle layer). */
+  readonly particles: ParticleLayer;
+  /** Door-reveal shimmer bursts. */
+  readonly shimmers: ShimmerBursts;
+  /** Current screen-shake magnitude in screen pixels (decays per frame). */
+  private shakeMag = 0;
+  /** Last simulated time seen by `draw` (shake decay clock). */
+  private lastDrawT = 0;
+
   constructor(
     canvas: HTMLCanvasElement,
     ctx: CanvasRenderingContext2D,
@@ -87,6 +105,7 @@ export class ReefRenderer {
     const zoom = options.zoom ?? 1;
     const lookahead = options.lookahead ?? 180;
     const telegraphBand = options.telegraphBand ?? 0.12;
+    const particleSeed = options.particleSeed ?? 'reef';
     if (!Number.isFinite(zoom) || zoom <= 0) {
       throw new Error(`ReefRenderer: zoom must be positive, got ${String(zoom)}`);
     }
@@ -98,7 +117,29 @@ export class ReefRenderer {
     }
     this.ctx = ctx;
     this.canvasEl = canvas;
-    this.options = { zoom, lookahead, telegraphBand };
+    this.options = { zoom, lookahead, telegraphBand, particleSeed };
+    this.particles = new ParticleLayer({ seed: `${particleSeed}-motes` });
+    this.shimmers = new ShimmerBursts(`${particleSeed}-shimmer`);
+  }
+
+  /**
+   * Trigger a light screen shake (reroute cue). Magnitude is in screen
+   * pixels and decays exponentially with simulated time; repeated triggers
+   * take the max so rapid events do not stack into a seizure.
+   */
+  addShake(magnitude: number): void {
+    if (!Number.isFinite(magnitude) || magnitude <= 0) return;
+    this.shakeMag = Math.min(14, Math.max(this.shakeMag, magnitude));
+  }
+
+  /** Current shake magnitude (diagnostics/tests). */
+  get shake(): number {
+    return this.shakeMag;
+  }
+
+  /** Fire a door-reveal shimmer burst at a door's world position. */
+  fireShimmer(x: number, y: number, t: number): void {
+    this.shimmers.fire(x, y, t);
   }
 
   /** The canvas this renderer draws into. */
@@ -143,15 +184,37 @@ export class ReefRenderer {
   draw(world: SimWorld, frame: RenderFrame): void {
     const g = this.ctx;
     const camera = this.cameraFor(frame.runnerPos);
+
+    // Screen shake (reroute cue): decay with simulated time, then offset the
+    // whole scene by a deterministic jitter derived from the shake phase.
+    const dt = Math.max(0, frame.t - this.lastDrawT);
+    this.lastDrawT = frame.t;
+    if (frame.shake !== undefined && Number.isFinite(frame.shake) && frame.shake > 0) {
+      this.shakeMag = Math.min(14, Math.max(this.shakeMag, frame.shake));
+    }
+    this.shakeMag *= Math.exp(-6 * dt);
+    if (this.shakeMag < 0.1) this.shakeMag = 0;
+    const shakeX = this.shakeMag * Math.sin(frame.t * 61.7);
+    const shakeY = this.shakeMag * 0.7 * Math.cos(frame.t * 47.3);
+
+    // Advance the ambient particle layer with the live current field.
+    this.particles.update(dt, frame.t, world.flow, camera, this.width / this.options.zoom, this.height / this.options.zoom);
+    this.shimmers.prune(frame.t);
+
+    g.save();
+    if (this.shakeMag > 0) g.translate(shakeX, shakeY);
     this.drawWater(g, frame.t);
+    this.particles.draw(g, (p) => this.worldToScreen(p, camera), frame.t, this.options.zoom);
     this.drawCurrentStreaks(g, world, frame);
     this.drawCoral(g, world, camera);
     this.drawDoors(g, world, camera, frame.t);
+    this.shimmers.draw(g, (p) => this.worldToScreen(p, camera), frame.t, this.options.zoom);
     this.drawRunner(g, world, frame, camera);
     if (frame.overlay) this.drawFlowArrows(g, world, frame);
     if (frame.telegraph !== false) this.drawTelegraph(g, world, camera, frame.t);
     if (frame.slowMo) this.drawSlowMo(g, frame.t);
     this.drawHud(g, world, frame);
+    g.restore();
   }
 
   // -- layers ---------------------------------------------------------------

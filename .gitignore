@@ -31,3 +31,5 @@ __pycache__/
 .DS_Store
 
 metrics.csv
+# generated screenshot output (rebuilt by `npm run screenshots`, never committed)
+docs/*.png

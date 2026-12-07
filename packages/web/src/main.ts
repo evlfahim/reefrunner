@@ -37,6 +37,7 @@ import type { LevelJSON, RunnerInput, SimWorld, Vec2 } from '@reefrunner/core';
 import { GameLoop } from './loop.js';
 import { InputMapper } from './input.js';
 import { ReefRenderer } from './render.js';
+import { ReefCues } from './audio.js';
 
 /** Seed for the shell run (overridable with ?seed=NAME in the URL). */
 const DEFAULT_SEED = 'reef';
@@ -89,6 +90,10 @@ export class ReefShell {
   private doorsFound = new Set<string>();
   /** True once a human has taken control from the pilot. */
   private humanControl = false;
+  /** Previous-step up-key state (edge detection for the bubble cue). */
+  private prevUpHeld = false;
+  /** WebAudio-synthesised cue bank (bubbles, chimes, reroute sweeps). */
+  private readonly cues: ReefCues;
 
   // -- readability aids (step 15) -------------------------------------------
   /** Full flow-arrow overlay (F toggle). */
@@ -118,7 +123,8 @@ export class ReefShell {
         this.telegraphOn = !this.telegraphOn;
       },
     });
-    this.rendererRef = new ReefRenderer(canvas, ctx);
+    this.rendererRef = new ReefRenderer(canvas, ctx, { particleSeed: seed });
+    this.cues = new ReefCues();
     this.prevPos = { ...this.worldRef.runner.pos };
     this.currPos = { ...this.worldRef.runner.pos };
     this.prevVel = { ...this.worldRef.runner.vel };
@@ -160,8 +166,23 @@ export class ReefShell {
     world.silt.step(dt, t);
     for (const e of world.corridor.step(dt, t, world.silt)) {
       const door = world.level.doors.find((d) => d.id === e.doorId);
-      if (door && !door.alwaysOpen && e.state === 'open') this.doorsFound.add(door.id);
+      if (!door || door.alwaysOpen) continue;
+      if (e.state === 'open') {
+        // Door scoured open: shimmer burst + chime cue.
+        if (!this.doorsFound.has(door.id)) {
+          this.doorsFound.add(door.id);
+          this.rendererRef.fireShimmer(door.x, door.y, t);
+          this.cues.chime();
+        }
+      } else {
+        // Branch closed behind the runner: light screen shake + reroute cue.
+        this.rendererRef.addShake(6);
+        this.cues.reroute();
+      }
     }
+    // Swim-stroke bubble cue on upward input (edge-triggered, not per-step).
+    if (this.humanControl && stepInput.up && !this.prevUpHeld) this.cues.bubble();
+    this.prevUpHeld = stepInput.up ?? false;
 
     this.currPos = { ...world.runner.pos };
     this.currVel = { ...world.runner.vel };
@@ -286,6 +307,7 @@ export class ReefShell {
     this.currVel = { ...fresh.world.runner.vel };
     this.doorsFound = new Set();
     this.humanControl = false;
+    this.prevUpHeld = false;
   }
 
   /** Start the loop. */

@@ -17,7 +17,7 @@ npm run sim -- --seed 7 --seconds 60   # headless sim: metrics + invariants
 npm run sweep -- --out metrics.csv     # balance sweep: flow x silt x doors -> CSV
 ```
 
-## Current status (step 11 of 17)
+## Current status (step 18 of 21)
 
 - `packages/core` — pure, DOM-free deterministic core.
   - **Seeded math** (`src/math.ts`):
@@ -206,3 +206,24 @@ slow-mo current reading on Shift.)
   input mapping.
 - `packages/plugin` — thin host adapter (`mount(canvasEl)`, `onInput`,
   `tick`, `dispose`) plus a Vite plugin entry.
+
+## Zero-asset presentation
+
+The web shell ships no binary assets — no sprites, no textures, no audio
+files. Everything on screen and in your ears is synthesised at runtime:
+
+- **Drifting particle layer** (`packages/web/src/particles.ts`): ambient
+  plankton/marine-snow motes advected by the live flow field, seeded per
+  level so the drift is deterministic.
+- **Door-reveal shimmer**: hidden doors fire a burst of expanding glints
+  (pure math) when the current scours them open.
+- **WebAudio cues** (`packages/web/src/audio.ts`): swim bubbles (rising
+  sine blub), door chimes (two-partial bell) and reroute sweeps (low
+  descending tone + noise tail) — all oscillator-synthesised, and a silent
+  no-op when WebAudio is unavailable.
+- **Screen shake**: a light, bounded, exponentially-decaying jitter when a
+  corridor branch closes behind you.
+
+The `docs/*.png` screenshots are generated output (`npm run screenshots`)
+and are deliberately not committed — `git ls-files | grep -E '\.(png|mp3|ogg)$'`
+returns empty.
