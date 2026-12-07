@@ -196,7 +196,7 @@ describe('FlowField: alive inside the playable band (step 24)', () => {
    * Sample |v| along the runner's corridor: x in [-2000, 2000],
    * y in [-250, 250] (the playable band), at several times.
    */
-  function corridorSpeeds(field: FlowField, flowStrength: number): number[] {
+  function corridorSpeeds(field: FlowField): number[] {
     const speeds: number[] = [];
     for (let x = -2000; x <= 2000; x += 25) {
       for (let y = -250; y <= 250; y += 25) {
@@ -220,10 +220,10 @@ describe('FlowField: alive inside the playable band (step 24)', () => {
       // Level flowStrengths span 0.7-1.8 (level.ts difficulty knots).
       for (const flowStrength of [0.7, 1.0, 1.8]) {
         const field = createFlowField(seed, { flowStrength });
-        const med = median(corridorSpeeds(field, flowStrength));
+        const med = median(corridorSpeeds(field));
         expect(
           med,
-          `median corridor speed for seed ${seed} at flowStrength ${flowStrength}`,
+          `median corridor speed for seed ${seed} at flowStrength ${String(flowStrength)}`,
         ).toBeGreaterThanOrEqual(THRESHOLD);
       }
     }
@@ -233,9 +233,9 @@ describe('FlowField: alive inside the playable band (step 24)', () => {
     // Doubling flowStrength must roughly double the median corridor speed:
     // this is what makes the sweep CLI's flowStrength axis meaningful.
     const field = createFlowField('scale-check', { flowStrength: 1 });
-    const med1 = median(corridorSpeeds(field, 1));
+    const med1 = median(corridorSpeeds(field));
     const field2 = createFlowField('scale-check', { flowStrength: 2 });
-    const med2 = median(corridorSpeeds(field2, 2));
+    const med2 = median(corridorSpeeds(field2));
     expect(med2 / med1).toBeGreaterThan(1.8);
     expect(med2 / med1).toBeLessThan(2.2);
   });
@@ -244,7 +244,7 @@ describe('FlowField: alive inside the playable band (step 24)', () => {
     const MAX_FLOW_SPEED = 250; // sim.ts MAX_FLOW_SPEED
     for (const seed of ['reef', '7', 'alpha', 'beta', 'gamma']) {
       const field = createFlowField(seed, { flowStrength: 1.8 });
-      for (const s of corridorSpeeds(field, 1.8)) {
+      for (const s of corridorSpeeds(field)) {
         expect(s).toBeLessThan(MAX_FLOW_SPEED);
       }
     }
